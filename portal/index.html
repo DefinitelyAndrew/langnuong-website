@@ -16,9 +16,9 @@
     .portal-note { color: var(--muted); font-size: .9rem; margin-bottom: 18px; }
     .portal-form { display: flex; flex-direction: column; gap: 10px; }
     .portal-form label { font-weight: 600; font-size: .9rem; }
-    .portal-form input, .portal-form textarea { padding: 12px 14px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; background: #fff; color: var(--text); }
+    .portal-form input, .portal-form textarea, .portal-form select { padding: 12px 14px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; background: #fff; color: var(--text); }
     .portal-form textarea { min-height: 180px; resize: vertical; }
-    .portal-form input:focus, .portal-form textarea:focus { outline: 2px solid var(--gold-dark); outline-offset: 1px; border-color: var(--brown); }
+    .portal-form input:focus, .portal-form textarea:focus, .portal-form select:focus { outline: 2px solid var(--gold-dark); outline-offset: 1px; border-color: var(--brown); }
     .portal-form .btn { margin-top: 6px; }
     .portal-status { margin-top: 16px; font-size: .9rem; color: var(--brown); min-height: 1.4em; }
     .portal-status.error { color: #a32020; }
@@ -52,6 +52,22 @@
     .subscriber-list li:last-child { border-bottom: none; }
     .subscriber-list small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
     .subscriber-count { font-size: .9rem; color: var(--muted); margin: 10px 0 0; }
+    .status-component-list, .status-incident-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    .status-component-list li, .status-incident-list li { border: 1px solid #eee8df; border-radius: 8px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .status-component-name { font-weight: 600; font-size: .92rem; }
+    .status-component-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .status-component-controls select, .status-component-controls input { padding: 8px 10px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; font-size: .85rem; background: #fff; color: var(--text); }
+    .status-component-controls input { min-width: 220px; }
+    .status-component-controls .btn { padding: 8px 14px; font-size: .85rem; }
+    .status-incident-main { display: flex; flex-direction: column; gap: 4px; min-width: 220px; }
+    .status-incident-main small { color: var(--muted); font-size: .78rem; }
+    .status-operational { background: #e4f4e8; color: #1b6b32; }
+    .status-degraded_performance { background: #fdf3d6; color: #7a5a00; }
+    .status-partial_outage { background: #fde9d6; color: #8a4b00; }
+    .status-major_outage { background: #fbe4e4; color: #9c2626; }
+    .status-under_maintenance { background: #e6edfb; color: #1f3b8a; }
+    .status-investigating, .status-identified, .status-monitoring { background: #fdf3d6; color: #7a5a00; }
+    .status-resolved { background: #e4f4e8; color: #1b6b32; }
   </style>
 </head>
 <body>
@@ -189,6 +205,51 @@
               <p class="subscriber-count" id="shortlinkCount"></p>
               <div class="portal-status" id="shortlinkStatus" role="status"></div>
             </div>
+          </div>
+        </div>
+        <div class="portal-section" id="statusSection">
+          <h2>System status</h2>
+          <p class="portal-lead">Change the public status page without signing in to Atlassian. Updates go to <a href="https://langnuong.statuspage.io/" target="_blank" rel="noopener noreferrer">langnuong.statuspage.io</a> immediately.</p>
+          <div class="portal-grid">
+            <div class="portal-panel">
+              <div class="portal-toolbar" style="margin-bottom:10px;align-items:center;">
+                <h3 style="margin:0;">Components</h3>
+                <button class="btn" id="refreshStatusBtn" type="button">Refresh</button>
+              </div>
+              <ul class="status-component-list" id="statusComponentList"></ul>
+              <div class="portal-status" id="statusComponentStatus" role="status"></div>
+            </div>
+            <div class="portal-panel">
+              <h3>Post an update</h3>
+              <p class="portal-note" style="margin-bottom:14px;">Creates an incident on the status page. Components you have set to anything other than Operational are attached automatically.</p>
+              <form class="portal-form" id="statusIncidentForm">
+                <label for="statusIncidentName">Title</label>
+                <input id="statusIncidentName" type="text" placeholder="e.g. Reservations page is slow" required>
+                <label for="statusIncidentMessage">Message</label>
+                <textarea id="statusIncidentMessage" required></textarea>
+                <label for="statusIncidentState">Status</label>
+                <select id="statusIncidentState">
+                  <option value="investigating">Investigating</option>
+                  <option value="identified">Identified</option>
+                  <option value="monitoring">Monitoring</option>
+                </select>
+                <label for="statusIncidentImpact">Impact</label>
+                <select id="statusIncidentImpact">
+                  <option value="minor">Minor</option>
+                  <option value="major">Major</option>
+                  <option value="critical">Critical</option>
+                  <option value="maintenance">Maintenance</option>
+                  <option value="none">None</option>
+                </select>
+                <button class="btn btn-primary" type="submit" id="statusIncidentBtn">Post update</button>
+              </form>
+              <div class="portal-status" id="statusIncidentCreateStatus" role="status"></div>
+            </div>
+          </div>
+          <div class="portal-panel" style="margin-top:20px;">
+            <h3>Open updates</h3>
+            <ul class="status-incident-list" id="statusIncidentList"></ul>
+            <div class="portal-status" id="statusIncidentListStatus" role="status"></div>
           </div>
         </div>
       </section>
@@ -334,6 +395,115 @@
       }).join('');
     }
 
+    const COMPONENT_STATUS_LABELS = {
+      operational: 'Operational',
+      degraded_performance: 'Degraded performance',
+      partial_outage: 'Partial outage',
+      major_outage: 'Major outage',
+      under_maintenance: 'Under maintenance'
+    };
+
+    let statusComponents = [];
+    let statusIncidents = [];
+
+    // All Statuspage calls go through the status-admin Edge Function, which holds
+    // the API key and re-checks this staff session.
+    async function callStatusAdmin(payload) {
+      const { data } = await client.auth.getSession();
+      const token = data && data.session ? data.session.access_token : '';
+      if (!token) throw new Error('Your session expired. Please sign in again.');
+      const response = await fetch(SUPABASE_URL + '/functions/v1/status-admin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token,
+          'apikey': SUPABASE_KEY
+        },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'The status page request failed');
+      return result;
+    }
+
+    function statusLabel(value) {
+      return COMPONENT_STATUS_LABELS[value] || String(value || '').replace(/_/g, ' ');
+    }
+
+    function renderStatusComponents() {
+      const list = $('statusComponentList');
+      if (!statusComponents.length) {
+        list.innerHTML = '<li class="portal-empty" style="border:none;">No components found on the status page.</li>';
+        return;
+      }
+      list.innerHTML = statusComponents.map(component => {
+        const options = Object.keys(COMPONENT_STATUS_LABELS).map(value =>
+          '<option value="' + value + '"' + (value === component.status ? ' selected' : '') + '>' +
+          escapeHtml(COMPONENT_STATUS_LABELS[value]) + '</option>'
+        ).join('');
+        return '<li>' +
+          '<div><span class="status-component-name">' + escapeHtml(component.name) + '</span> ' +
+          '<span class="status-pill status-' + escapeHtml(component.status) + '">' + escapeHtml(statusLabel(component.status)) + '</span></div>' +
+          '<div class="status-component-controls">' +
+          '<select data-component-status aria-label="Status for ' + escapeHtml(component.name) + '">' + options + '</select>' +
+          '<button class="btn" type="button" data-update-component="' + escapeHtml(component.id) + '">Update</button>' +
+          '</div></li>';
+      }).join('');
+    }
+
+    function renderStatusIncidents() {
+      const list = $('statusIncidentList');
+      if (!statusIncidents.length) {
+        list.innerHTML = '<li class="portal-empty" style="border:none;">No open updates.</li>';
+        return;
+      }
+      list.innerHTML = statusIncidents.map(incident => {
+        const created = incident.created_at
+          ? new Date(incident.created_at).toLocaleString('en-SG', { timeZone: 'Asia/Singapore' })
+          : '';
+        const update = incident.update ? '<small>' + escapeHtml(incident.update) + '</small>' : '';
+        const affected = incident.components && incident.components.length
+          ? '<small>Affects: ' + escapeHtml(incident.components.join(', ')) + '</small>'
+          : '';
+        return '<li>' +
+          '<div class="status-incident-main"><strong>' + escapeHtml(incident.name) + '</strong>' +
+          '<span><span class="status-pill status-' + escapeHtml(incident.status) + '">' + escapeHtml(incident.status) + '</span></span>' +
+          update + affected +
+          '<small>' + escapeHtml(created) + '</small></div>' +
+          '<div class="status-component-controls">' +
+          '<select data-incident-state aria-label="New status for ' + escapeHtml(incident.name) + '">' +
+          '<option value="investigating">Investigating</option>' +
+          '<option value="identified">Identified</option>' +
+          '<option value="monitoring">Monitoring</option>' +
+          '<option value="resolved">Resolved</option>' +
+          '</select>' +
+          '<input type="text" data-incident-message placeholder="Update message" aria-label="Update message for ' + escapeHtml(incident.name) + '">' +
+          '<button class="btn" type="button" data-update-incident="' + escapeHtml(incident.id) + '">Apply</button>' +
+          '</div></li>';
+      }).join('');
+    }
+
+    async function loadStatusPage() {
+      $('refreshStatusBtn').disabled = true;
+      setStatus('statusComponentStatus', 'Loading status page…');
+      try {
+        const result = await callStatusAdmin({ action: 'list' });
+        statusComponents = result.components || [];
+        statusIncidents = result.incidents || [];
+        setStatus('statusComponentStatus', '');
+        renderStatusComponents();
+        renderStatusIncidents();
+      } catch (error) {
+        statusComponents = [];
+        statusIncidents = [];
+        $('statusComponentList').innerHTML = '<li class="portal-empty" style="border:none;">Status page unavailable.</li>';
+        $('statusIncidentList').innerHTML = '<li class="portal-empty" style="border:none;">Status page unavailable.</li>';
+        setStatus('statusComponentStatus', error && error.message ? error.message : 'Could not load the status page', true);
+      } finally {
+        $('refreshStatusBtn').disabled = false;
+      }
+    }
+
     async function enterPortal(user) {
       const { data, error } = await client.rpc('portal_check_access');
       if (error) {
@@ -349,7 +519,7 @@
 
       $('portalUser').textContent = 'Signed in as ' + (user && user.email ? user.email : 'staff');
       showPanel('dashboardPanel');
-      await Promise.all([loadReservations(), loadSubscribers(), loadShortlinks()]);
+      await Promise.all([loadReservations(), loadSubscribers(), loadShortlinks(), loadStatusPage()]);
     }
 
     function sortReservations() {
@@ -658,6 +828,8 @@
       portalEmail = '';
       subscriberEmails = [];
       shortlinksData = [];
+      statusComponents = [];
+      statusIncidents = [];
       showPanel('loginPanel');
     });
 
@@ -691,6 +863,96 @@
     });
     $('refreshSubscribersBtn').addEventListener('click', loadSubscribers);
     $('refreshShortlinksBtn').addEventListener('click', loadShortlinks);
+    $('refreshStatusBtn').addEventListener('click', loadStatusPage);
+
+    $('statusComponentList').addEventListener('click', async event => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest('[data-update-component]');
+      if (!button) return;
+      const item = button.closest('li');
+      const select = item ? item.querySelector('[data-component-status]') : null;
+      const componentId = button.getAttribute('data-update-component');
+      const status = select ? select.value : '';
+      if (!componentId || !status) return;
+
+      button.disabled = true;
+      setStatus('statusComponentStatus', 'Updating…');
+      try {
+        const result = await callStatusAdmin({ action: 'set-component-status', component_id: componentId, status });
+        const updated = result.component || { id: componentId, status };
+        statusComponents = statusComponents.map(component =>
+          component.id === updated.id ? Object.assign({}, component, { status: updated.status }) : component
+        );
+        renderStatusComponents();
+        setStatus('statusComponentStatus', 'Component updated.');
+      } catch (error) {
+        setStatus('statusComponentStatus', error && error.message ? error.message : 'Could not update that component', true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    $('statusIncidentList').addEventListener('click', async event => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest('[data-update-incident]');
+      if (!button) return;
+      const item = button.closest('li');
+      const select = item ? item.querySelector('[data-incident-state]') : null;
+      const input = item ? item.querySelector('[data-incident-message]') : null;
+      const incidentId = button.getAttribute('data-update-incident');
+      const status = select ? select.value : '';
+      const message = input ? input.value.trim() : '';
+      if (!incidentId || !status) return;
+      if (!message && status !== 'resolved') {
+        setStatus('statusIncidentListStatus', 'Add a message for this update.', true);
+        return;
+      }
+
+      button.disabled = true;
+      setStatus('statusIncidentListStatus', 'Updating…');
+      try {
+        await callStatusAdmin({ action: 'update-incident', incident_id: incidentId, status, message });
+        setStatus('statusIncidentListStatus', status === 'resolved' ? 'Update resolved.' : 'Update posted.');
+        await loadStatusPage();
+      } catch (error) {
+        setStatus('statusIncidentListStatus', error && error.message ? error.message : 'Could not update that incident', true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    $('statusIncidentForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const name = $('statusIncidentName').value.trim();
+      const message = $('statusIncidentMessage').value.trim();
+      const status = $('statusIncidentState').value;
+      const impact = $('statusIncidentImpact').value;
+      if (!name || !message) {
+        setStatus('statusIncidentCreateStatus', 'A title and message are required.', true);
+        return;
+      }
+
+      const components = {};
+      statusComponents.forEach(component => {
+        if (component.status && component.status !== 'operational') components[component.id] = component.status;
+      });
+
+      $('statusIncidentBtn').disabled = true;
+      setStatus('statusIncidentCreateStatus', 'Posting…');
+      try {
+        await callStatusAdmin({ action: 'create-incident', name, message, status, impact, components });
+        setStatus('statusIncidentCreateStatus', 'Posted to the status page.');
+        $('statusIncidentName').value = '';
+        $('statusIncidentMessage').value = '';
+        await loadStatusPage();
+      } catch (error) {
+        setStatus('statusIncidentCreateStatus', error && error.message ? error.message : 'Could not post that update', true);
+      } finally {
+        $('statusIncidentBtn').disabled = false;
+      }
+    });
 
     (async function init() {
       const { data } = await client.auth.getSession();

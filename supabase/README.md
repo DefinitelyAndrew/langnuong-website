@@ -161,3 +161,36 @@ Reservation email delivery is asynchronous and best-effort: reaching the daily
 limit queues reservation notices for the next Singapore day, while other Gmail
 API failures do not roll back a booking. Keep OAuth secrets out of the website,
 SQL source, and Git.
+
+## 9. Edit the status page from the staff portal
+
+The portal's **System status** section changes the public
+[Statuspage](https://langnuong.statuspage.io) through the `status-admin` Edge
+Function. Staff pick a component status or post an incident update without
+signing in to Atlassian.
+
+The Statuspage API key is page-level admin with no read-only variant, so it must
+never reach the browser. The Edge Function holds it and only answers requests
+from a signed-in email listed in `public.portal_allowed_emails`.
+
+1. In Statuspage, open the avatar menu → **API info**. Copy the page ID and
+   generate an API key. New keys expire after 1–365 days, so set a calendar
+   reminder to rotate them.
+2. Add these Edge Function secrets in **Project Settings → Edge Functions →
+   Secrets**:
+
+| Name | Value |
+|---|---|
+| `STATUSPAGE_API_KEY` | Statuspage API key |
+| `STATUSPAGE_PAGE_ID` | Statuspage page ID |
+
+3. Deploy the function (it checks the staff session itself, like the marketing
+   sender):
+
+```sh
+supabase functions deploy status-admin --no-verify-jwt
+```
+
+Until both secrets exist, the portal section shows a setup message instead of
+failing.
+
