@@ -55,8 +55,20 @@
 
     <div class="card" id="actions" hidden>
       <div class="field">
-        <label for="newDate">New date</label>
-        <input type="date" id="newDate">
+        <span class="field-label" id="newDateLabel">New date</span>
+        <div class="mini-calendar" id="dateCalendar" role="group" aria-labelledby="newDateLabel">
+          <div class="cal-header">
+            <button type="button" class="cal-nav" id="calPrev" aria-label="Previous month">&lsaquo;</button>
+            <div class="cal-month" id="calMonth" aria-live="polite">&mdash;</div>
+            <button type="button" class="cal-nav" id="calNext" aria-label="Next month">&rsaquo;</button>
+          </div>
+          <div class="cal-weekdays" aria-hidden="true">
+            <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <input type="hidden" id="newDate">
+        <p class="cal-selected" id="calSelected"></p>
       </div>
       <div class="field">
         <label for="newTime">New time</label>

@@ -183,12 +183,89 @@
       const dateInput = $('newDate');
       const timeSelect = $('newTime');
       const saveBtn = $('saveBtn');
+      const calendarGrid = $('calGrid');
+      const monthLabel = $('calMonth');
+      const prevBtn = $('calPrev');
+      const nextBtn = $('calNext');
+      const selectedNote = $('calSelected');
       const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const minDate = today;
       const maxDate = new Date(today.getFullYear(), today.getMonth() + BOOKING_WINDOW_MONTHS, today.getDate());
 
-      dateInput.min = isoDate(today);
-      dateInput.max = isoDate(maxDate);
-      dateInput.value = row.reserved_date;
+      let selectedDate = row.reserved_date || isoDate(minDate);
+      if (parseIsoDate(selectedDate) < minDate || parseIsoDate(selectedDate) > maxDate) {
+        selectedDate = isoDate(minDate);
+      }
+      dateInput.value = selectedDate;
+
+      let viewYear = parseIsoDate(selectedDate).getFullYear();
+      let viewMonth = parseIsoDate(selectedDate).getMonth();
+
+      function dayHasTimes(date) {
+        return bookableTimes(isoDate(date)).length > 0;
+      }
+
+      function dateLabel(value) {
+        const date = parseIsoDate(value);
+        return DAYS[date.getDay()] + ', ' + date.getDate() + ' ' + MONTHS[date.getMonth()] + ' ' + date.getFullYear();
+      }
+
+      function renderCalendar() {
+        monthLabel.textContent = MONTHS[viewMonth] + ' ' + viewYear;
+        prevBtn.disabled = viewYear === minDate.getFullYear() && viewMonth === minDate.getMonth();
+        nextBtn.disabled = viewYear === maxDate.getFullYear() && viewMonth === maxDate.getMonth();
+
+        calendarGrid.innerHTML = '';
+        const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+        for (let blank = 0; blank < firstWeekday; blank++) {
+          const spacer = document.createElement('span');
+          spacer.className = 'cal-spacer';
+          spacer.setAttribute('aria-hidden', 'true');
+          calendarGrid.appendChild(spacer);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const date = new Date(viewYear, viewMonth, day);
+          const value = isoDate(date);
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'cal-day';
+          button.textContent = String(day);
+          button.setAttribute('aria-label', dateLabel(value));
+          button.setAttribute('aria-pressed', value === selectedDate ? 'true' : 'false');
+          if (value === selectedDate) button.classList.add('is-selected');
+          if (value === isoDate(today)) button.classList.add('is-today');
+          if (date < minDate || date > maxDate || !dayHasTimes(date)) button.disabled = true;
+          button.addEventListener('click', function () { selectDate(value); });
+          calendarGrid.appendChild(button);
+        }
+      }
+
+      function selectDate(value) {
+        selectedDate = value;
+        dateInput.value = value;
+        const date = parseIsoDate(value);
+        viewYear = date.getFullYear();
+        viewMonth = date.getMonth();
+        selectedNote.textContent = dateLabel(value);
+        renderCalendar();
+        refreshTimes();
+      }
+
+      prevBtn.addEventListener('click', function () {
+        viewMonth -= 1;
+        if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+        renderCalendar();
+      });
+
+      nextBtn.addEventListener('click', function () {
+        viewMonth += 1;
+        if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+        renderCalendar();
+      });
 
       function refreshTimes() {
         const value = dateInput.value;
@@ -214,7 +291,8 @@
           : times.length + (times.length === 1 ? ' timeslot available.' : ' timeslots available.');
       }
 
-      dateInput.addEventListener('change', refreshTimes);
+      selectedNote.textContent = dateLabel(selectedDate);
+      renderCalendar();
       refreshTimes();
 
       let calendarRow = row;

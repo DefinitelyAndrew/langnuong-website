@@ -75,7 +75,7 @@ body {
 .btn-danger:hover { background: #fef2f2; border-color: #ef4444; }
 
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field label { font-size: 14px; font-weight: 600; }
+.field label, .field-label { font-size: 14px; font-weight: 600; }
 .field input, .field select {
   width: 100%;
   padding: 12px 14px;
@@ -88,6 +88,57 @@ body {
   background: #ffffff;
 }
 .field input:focus, .field select:focus { outline: none; border-color: #111827; box-shadow: 0 0 0 1px #111827; }
+
+/* Inline month calendar for rescheduling */
+.mini-calendar {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cal-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-month { font-size: 15px; font-weight: 600; }
+.cal-nav {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cal-nav:hover:not(:disabled) { background: #f9fafb; border-color: #9ca3af; }
+.cal-nav:disabled { opacity: 0.4; cursor: not-allowed; }
+.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-weekdays span { text-align: center; font-size: 12px; font-weight: 600; color: #6b7280; padding: 2px 0; }
+.cal-day {
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #111827;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cal-day:hover:not(:disabled) { background: #f3f4f6; }
+.cal-day:disabled { color: #d1d5db; cursor: not-allowed; }
+.cal-day.is-today { border-color: #d1d5db; }
+.cal-day.is-selected { background: #111827; border-color: #111827; color: #ffffff; font-weight: 700; }
+.cal-day.is-selected:hover { background: #000000; }
+.cal-spacer { min-height: 38px; }
+.cal-selected { font-size: 13px; color: #6b7280; margin: 0; min-height: 18px; }
 
 .error { color: #b91c1c; font-size: 13px; min-height: 18px; }
 .notice { font-size: 13px; color: #6b7280; }
@@ -109,9 +160,20 @@ body {
   .btn-primary:hover { background: #e5e5e5; }
   .btn-danger { background: #1a0a0a; border-color: #7f1d1d; color: #f87171; }
   .btn-danger:hover { background: #250d0d; border-color: #b91c1c; }
-  .field label { color: #ffffff; }
+  .field label, .field-label { color: #ffffff; }
   .field input, .field select { background: #000000; border-color: #2a2a2a; color: #ffffff; }
+  .mini-calendar { border-color: #2a2a2a; }
+  .cal-nav { background: #0a0a0a; border-color: #2a2a2a; color: #d4d4d4; }
+  .cal-nav:hover:not(:disabled) { background: #141414; border-color: #3a3a3a; }
+  .cal-weekdays span, .cal-selected { color: #a3a3a3; }
+  .cal-day { background: #0a0a0a; color: #ffffff; }
+  .cal-day:hover:not(:disabled) { background: #1a1a1a; }
+  .cal-day:disabled { color: #3f3f3f; }
+  .cal-day.is-today { border-color: #3a3a3a; }
+  .cal-day.is-selected { background: #ffffff; border-color: #ffffff; color: #000000; }
+  .cal-day.is-selected:hover { background: #e5e5e5; }
   .field input:focus, .field select:focus { border-color: #ffffff; box-shadow: 0 0 0 1px #ffffff; }
+  .cal-day:focus-visible, .cal-nav:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
   .error { color: #f87171; }
   .badge { background: #1a1a1a; color: #d4d4d4; }
   .badge-cancelled { background: #250d0d; color: #f87171; }
