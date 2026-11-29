@@ -23,6 +23,15 @@ can have refresh tokens expire after seven days. Workspace accounts can use an
 Internal consent screen. Google may require verification for the Gmail scope,
 depending on how the app is configured.
 
+If reservation or OTP email starts failing with `Google OAuth token request
+failed (400)` and the detail is `invalid_grant`, the refresh token has expired or
+been revoked (usually the Testing-status seven-day expiry above, or a password
+change/access removal on the sending account). Repeat the OAuth Playground step
+with the same client, update `GMAIL_REFRESH_TOKEN`, then redeploy
+`send-reservation-email`, `send-auth-email` and `send-portal-marketing-email`.
+The edge functions read secrets at runtime, so a new secret value takes effect
+without a redeploy; redeploy only when the code changed.
+
 ## 2. Configure Supabase secrets
 
 In **Project Settings → Edge Functions → Secrets**, add:

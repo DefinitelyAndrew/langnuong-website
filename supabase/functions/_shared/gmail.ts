@@ -146,9 +146,22 @@ export async function sendGmailEmails(messages: GmailMessage[]): Promise<void> {
       grant_type: "refresh_token",
     }),
   });
-  const tokenData = await tokenResponse.json();
+  const tokenText = await tokenResponse.text();
+  let tokenData: { access_token?: string; error?: string; error_description?: string } = {};
+  try {
+    tokenData = JSON.parse(tokenText);
+  } catch {
+    // Non-JSON error pages still get reported below via tokenText.
+  }
   if (!tokenResponse.ok || typeof tokenData.access_token !== "string") {
-    throw new Error(`Google OAuth token request failed (${tokenResponse.status})`);
+    const detail = [tokenData.error, tokenData.error_description].filter(Boolean).join(": ") ||
+      tokenText.slice(0, 300) || "no details";
+    const hint = tokenData.error === "invalid_grant"
+      ? " The Gmail refresh token was rejected or has expired: generate a new GMAIL_REFRESH_TOKEN (OAuth Playground) and keep the OAuth consent screen published to production so tokens do not expire every 7 days."
+      : tokenData.error === "invalid_client"
+      ? " Check that GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET match the OAuth client that issued GMAIL_REFRESH_TOKEN."
+      : "";
+    throw new Error(`Google OAuth token request failed (${tokenResponse.status}): ${detail}.${hint}`);
   }
 
   const reserved = await callSupabaseRpc<boolean>("claim_gmail_email_quota", {
