@@ -31,77 +31,210 @@
   </header>
 
 <style>
-    /* ===== HERO BACKGROUND VIDEO STYLES ===== */
+    /* ===== HERO: looping brand reel (title card + food scenes) ===== */
     .hero {
       position: relative;
+      display: block;
       width: 100%;
-      height: 100dvh; /* Uses dynamic viewport height to handle mobile browser bars */
+      height: 100dvh;
+      min-height: 0;
+      max-height: none;
       overflow: hidden;
-      background: #000;
+      background: #4b1715;
     }
 
-    .hero-video-container {
+    .hero-reel { position: absolute; inset: 0; }
+
+    .hero-scene {
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-      pointer-events: none;
-      overflow: hidden;
-      /* Lets the iframe size itself against this box (cqw/cqh) rather than the
-         viewport, which matters because the hero is shorter than the screen
-         on phones. */
-      container-type: size;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 1.1s ease;
+    }
+    .hero-scene.is-active { opacity: 1; z-index: 1; }
+
+    /* --- Scene 1: the title card --- */
+    .hero-scene--intro {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      background: radial-gradient(115% 85% at 50% 46%, #6d2420 0%, #521b18 55%, #37100e 100%);
+    }
+    .hero-lockup {
+      width: clamp(150px, 25vh, 320px);
+      height: auto;
+    }
+    .hero-rule {
+      width: clamp(56px, 9vw, 108px);
+      height: 1px;
+      margin: clamp(.9rem, 2.6vh, 1.7rem) 0;
+      background: linear-gradient(90deg, transparent, rgba(246, 216, 121, .8), transparent);
+    }
+    .hero-welcome {
+      margin: 0;
+      font-size: clamp(.9rem, 2vh, 1.25rem);
+      font-weight: 300;
+      letter-spacing: .08em;
+      color: #f6eee3;
+    }
+    .hero-welcome span {
+      display: block;
+      margin-top: .55rem;
+      font-size: clamp(1.3rem, 4.2vh, 2.5rem);
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--gold, #f6d879);
     }
 
-    /* The YouTube player renders its own 16:9 box inside the iframe, so
-       object-fit/object-position do nothing here: the player simply letterboxes
-       inside a non-16:9 frame, which is what the black bands on phones were.
-       Instead the frame is oversized to 16:9 and centred, and the hero clips the
-       overflow, so the video covers the hero on every screen. */
-    .hero-video-iframe {
+    /* --- Scenes 2-4: photo with the maroon panel cutting across it --- */
+    .hero-photo {
       position: absolute;
-      top: 50%;
-      /* Anchored left, not centred: the clip's first frames carry the baked-in
-         Làng Nướng title card on the left, so overflow is cropped off the right
-         on phones instead of eating the headline. */
-      left: 0;
-      /* fallback for browsers without container query units */
+      inset: 0;
       width: 100%;
       height: 100%;
-      width: max(100cqw, 177.78cqh);
-      height: max(100cqh, 56.25cqw);
-      border: none;
-      transform: translateY(-50%);
+      object-fit: cover;
+      object-position: 66% 55%;
+      filter: brightness(.9) saturate(1.05);
+    }
+    .hero-scene.is-active .hero-photo { animation: heroDrift 8.5s ease-out both; }
+    @keyframes heroDrift {
+      from { transform: scale(1.03); }
+      to   { transform: scale(1.13); }
     }
 
-    /* Invisible overlay to block YouTube UI interactions */
-    .hero-video-overlay {
+    .hero-panel {
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 2;
-      pointer-events: auto;
+      inset: 0 auto 0 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(.75rem, 1.9vh, 1.25rem);
+      width: 55%;
+      padding: clamp(1.6rem, 3.4vw, 4rem) clamp(2.5rem, 7vw, 6rem) clamp(1.6rem, 3.4vw, 4rem) clamp(1.5rem, 6vw, 5rem);
+      color: #f7efe2;
+      background: linear-gradient(102deg, rgba(66, 20, 18, .97) 0%, rgba(66, 20, 18, .95) 60%, rgba(66, 20, 18, .88) 100%);
+      clip-path: polygon(0 0, 100% 0, calc(100% - clamp(54px, 8vw, 150px)) 100%, 0 100%);
+    }
+    .hero-panel-head {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+    }
+    .hero-mark {
+      width: clamp(32px, 4.4vh, 50px);
+      height: auto;
+    }
+    .hero-panel-brand {
+      margin: 0;
+      font-size: clamp(.62rem, 1.35vh, .8rem);
+      letter-spacing: .26em;
+      text-transform: uppercase;
+      color: var(--gold, #f6d879);
+    }
+    .hero-headline {
+      margin: 0;
+      max-width: 24ch;
+      font-size: clamp(1.35rem, 3.1vw, 2.75rem);
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .hero-headline em {
+      font-style: normal;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--gold, #f6d879);
+    }
+    .hero-sub {
+      margin: 0;
+      max-width: 40ch;
+      font-size: clamp(.82rem, 1.5vw, 1.02rem);
+      font-weight: 300;
+      line-height: 1.55;
+      color: rgba(247, 239, 226, .78);
+    }
+
+    /* Phones and small tablets: the panel moves to the bottom, angled edge on top. */
+    @media (max-width: 860px) {
+      .hero-photo { object-position: 58% 38%; }
+      .hero-panel {
+        inset: auto 0 0 0;
+        width: 100%;
+        height: 60%;
+        justify-content: flex-end;
+        gap: .55rem;
+        padding: 3.5rem 1.4rem clamp(1.6rem, 4vh, 2.4rem);
+        background: linear-gradient(0deg, rgba(58, 17, 15, .98) 38%, rgba(58, 17, 15, .93) 72%, rgba(58, 17, 15, 0) 100%);
+        clip-path: polygon(0 18%, 100% 0, 100% 100%, 0 100%);
+      }
+      .hero-panel-head { gap: .5rem; }
+      .hero-headline { max-width: 26ch; font-size: clamp(1.15rem, 5.4vw, 1.6rem); }
+      .hero-sub { max-width: 34ch; font-size: .82rem; }
+      .hero-welcome span { font-size: clamp(1.15rem, 5.6vw, 1.7rem); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-scene { transition: none; }
+      .hero-scene.is-active .hero-photo { animation: none; }
     }
   </style>
 </head>
 <body>
 
   <!-- ===== HERO ===== -->
-  <section class="hero">
-    <div class="hero-video-container">
-      <iframe 
-        class="hero-video-iframe" 
-        src="https://www.youtube.com/embed/xy9-v4WZR4A?autoplay=1&mute=1&loop=1&playlist=xy9-v4WZR4A&controls=0&modestbranding=1&showinfo=0&rel=0&iv_load_policy=3&disablekb=1&fs=0" 
-        title="Làng Nướng Vietnam hero video" 
-        frameborder="0" 
-        allow="autoplay; encrypted-media" 
-        allowfullscreen>
-      </iframe>
-      <div class="hero-video-overlay"></div>
+  <section class="hero" aria-label="Làng Nướng Vietnam">
+    <div class="hero-reel">
+
+      <!-- Scene 1: brand title card -->
+      <article class="hero-scene hero-scene--intro is-active" data-hero-scene>
+        <img class="hero-lockup" src="assets/brand-lockup.png" alt="Làng Nướng Group — group of unique concept restaurants" width="551" height="374">
+        <div class="hero-rule" aria-hidden="true"></div>
+        <p class="hero-welcome">Welcome to <span>Làng Nướng Việt Nam!</span></p>
+      </article>
+
+      <!-- Scene 2 -->
+      <article class="hero-scene" data-hero-scene aria-hidden="true">
+        <img class="hero-photo" src="assets/hero/grill.jpg" alt="Charcoal grill and hotpot with seafood at Làng Nướng Vietnam" width="850" height="850" decoding="async">
+        <div class="hero-panel">
+          <div class="hero-panel-head">
+            <img class="hero-mark" src="assets/lotus-emblem.png" alt="" width="300" height="257" decoding="async">
+            <p class="hero-panel-brand">Làng Nướng Việt Nam</p>
+          </div>
+          <h2 class="hero-headline">Experience Vietnam's <em>best BBQ</em> at Làng Nướng Việt Nam!</h2>
+          <p class="hero-sub">Authentic charcoal-grilled street food from the heart of Vietnam, now in Singapore.</p>
+        </div>
+      </article>
+
+      <!-- Scene 3 -->
+      <article class="hero-scene" data-hero-scene aria-hidden="true">
+        <img class="hero-photo" src="assets/hero/herbs.jpg" alt="Vietnamese herbs and turmeric fish in a cast-iron pan" width="1000" height="1000" loading="lazy" decoding="async">
+        <div class="hero-panel">
+          <div class="hero-panel-head">
+            <img class="hero-mark" src="assets/lotus-emblem.png" alt="" width="300" height="257" decoding="async">
+            <p class="hero-panel-brand">Làng Nướng Việt Nam</p>
+          </div>
+          <h2 class="hero-headline">Grilled over charcoal, <em>seasoned</em> the Vietnamese way.</h2>
+          <p class="hero-sub">Herbs flown in from Vietnam, a 48-hour pho broth and street-style tables under lantern light.</p>
+        </div>
+      </article>
+
+      <!-- Scene 4 -->
+      <article class="hero-scene" data-hero-scene aria-hidden="true">
+        <img class="hero-photo" src="assets/hero/spread.jpg" alt="A spread of Vietnamese dishes on the table" width="1152" height="1440" loading="lazy" decoding="async">
+        <div class="hero-panel">
+          <div class="hero-panel-head">
+            <img class="hero-mark" src="assets/lotus-emblem.png" alt="" width="300" height="257" decoding="async">
+            <p class="hero-panel-brand">Làng Nướng Việt Nam</p>
+          </div>
+          <h2 class="hero-headline">Four kitchens. <em>One village.</em></h2>
+          <p class="hero-sub">BBQ &amp; Exclusive, 1980's, Little Hanoi and Bo De Vegetarian — 271 Jalan Besar Road, open daily.</p>
+        </div>
+      </article>
+
     </div>
   </section>
 
@@ -272,6 +405,35 @@
   </footer>
 
   <script>
+    // Hero reel: title card, then the food scenes, looping.
+    (function () {
+      var scenes = Array.prototype.slice.call(document.querySelectorAll('[data-hero-scene]'));
+      if (scenes.length < 2) return;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      var index = 0, timer = null;
+
+      function show(i) {
+        index = (i + scenes.length) % scenes.length;
+        scenes.forEach(function (scene, n) {
+          scene.classList.toggle('is-active', n === index);
+          scene.setAttribute('aria-hidden', n === index ? 'false' : 'true');
+        });
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+      function start() { stop(); timer = setInterval(function () { show(index + 1); }, 6200); }
+
+      show(0);
+      if (!reduce.matches) {
+        start();
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) { stop(); } else { start(); }
+        });
+        reduce.addEventListener('change', function () {
+          if (reduce.matches) { stop(); show(0); } else { start(); }
+        });
+      }
+    })();
+
     const toggle = document.getElementById('navToggle');
     const menu = document.getElementById('navMenu');
     toggle.addEventListener('click', () => {
