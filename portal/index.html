@@ -20,6 +20,10 @@
     .portal-form textarea { min-height: 180px; resize: vertical; }
     .portal-form input:focus, .portal-form textarea:focus, .portal-form select:focus { outline: 2px solid var(--gold-dark); outline-offset: 1px; border-color: var(--brown); }
     .portal-form .btn { margin-top: 6px; }
+    .portal-field { display: flex; flex-direction: column; gap: 6px; }
+    .portal-form-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+    .status-incident-form textarea { min-height: 130px; }
+    @media (max-width: 720px) { .portal-form-row { grid-template-columns: 1fr; } }
     .portal-status { margin-top: 16px; font-size: .9rem; color: var(--brown); min-height: 1.4em; }
     .portal-status.error { color: #a32020; }
     .portal-back { margin-top: 12px; background: none; border: none; padding: 0; font: inherit; font-size: .88rem; color: var(--brown); text-decoration: underline; cursor: pointer; }
@@ -225,38 +229,46 @@
             <ul class="status-component-list" id="statusComponentList"></ul>
             <div class="portal-status" id="statusComponentStatus" role="status"></div>
           </div>
-          <div class="portal-grid" style="margin-top:20px;">
-            <div class="portal-panel">
-              <h3>Post an update</h3>
-              <p class="portal-note" style="margin-bottom:14px;">Creates an incident on the status page. Components you have set to anything other than Operational are attached automatically.</p>
-              <form class="portal-form" id="statusIncidentForm">
-                <label for="statusIncidentName">Title</label>
-                <input id="statusIncidentName" type="text" placeholder="e.g. Reservations page is slow" required>
+          <div class="portal-panel" style="margin-top:20px;">
+            <h3>Post an update</h3>
+            <p class="portal-note" style="margin-bottom:14px;">Creates an incident on the status page. Components you have set to anything other than Operational are attached automatically.</p>
+            <form class="portal-form status-incident-form" id="statusIncidentForm">
+              <div class="portal-form-row">
+                <div class="portal-field">
+                  <label for="statusIncidentName">Title</label>
+                  <input id="statusIncidentName" type="text" placeholder="e.g. Reservations page is slow" required>
+                </div>
+                <div class="portal-field">
+                  <label for="statusIncidentState">Status</label>
+                  <select id="statusIncidentState">
+                    <option value="investigating">Investigating</option>
+                    <option value="identified">Identified</option>
+                    <option value="monitoring">Monitoring</option>
+                  </select>
+                </div>
+                <div class="portal-field">
+                  <label for="statusIncidentImpact">Impact</label>
+                  <select id="statusIncidentImpact">
+                    <option value="minor">Minor</option>
+                    <option value="major">Major</option>
+                    <option value="critical">Critical</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="none">None</option>
+                  </select>
+                </div>
+              </div>
+              <div class="portal-field">
                 <label for="statusIncidentMessage">Message</label>
                 <textarea id="statusIncidentMessage" required></textarea>
-                <label for="statusIncidentState">Status</label>
-                <select id="statusIncidentState">
-                  <option value="investigating">Investigating</option>
-                  <option value="identified">Identified</option>
-                  <option value="monitoring">Monitoring</option>
-                </select>
-                <label for="statusIncidentImpact">Impact</label>
-                <select id="statusIncidentImpact">
-                  <option value="minor">Minor</option>
-                  <option value="major">Major</option>
-                  <option value="critical">Critical</option>
-                  <option value="maintenance">Maintenance</option>
-                  <option value="none">None</option>
-                </select>
-                <button class="btn btn-primary" type="submit" id="statusIncidentBtn">Post update</button>
-              </form>
-              <div class="portal-status" id="statusIncidentCreateStatus" role="status"></div>
-            </div>
-            <div class="portal-panel">
-              <h3>Open updates</h3>
-              <ul class="status-incident-list" id="statusIncidentList"></ul>
-              <div class="portal-status" id="statusIncidentListStatus" role="status"></div>
-            </div>
+              </div>
+              <button class="btn btn-primary" type="submit" id="statusIncidentBtn">Post update</button>
+            </form>
+            <div class="portal-status" id="statusIncidentCreateStatus" role="status"></div>
+          </div>
+          <div class="portal-panel" style="margin-top:20px;">
+            <h3>Open updates</h3>
+            <ul class="status-incident-list" id="statusIncidentList"></ul>
+            <div class="portal-status" id="statusIncidentListStatus" role="status"></div>
           </div>
         </div>
       </section>
