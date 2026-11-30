@@ -63,6 +63,7 @@
     .status-incident-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .status-incident-list li { border: 1px solid #eee8df; border-radius: 8px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     .status-component-name { font-weight: 600; font-size: .92rem; }
+    .status-component-age { margin: 0; font-size: .8rem; color: var(--muted); }
     .status-component-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .status-component-controls select, .status-component-controls input { padding: 8px 10px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; font-size: .85rem; background: #fff; color: var(--text); }
     .status-component-controls input { min-width: 220px; }
@@ -449,6 +450,28 @@
       return COMPONENT_STATUS_LABELS[value] || String(value || '').replace(/_/g, ' ');
     }
 
+    const COMPONENT_AGE_PREFIX = {
+      degraded_performance: 'Degraded for ',
+      under_maintenance: 'In maintenance for '
+    };
+
+    // "2h 15m", "3 days 4h", "less than a minute".
+    function durationText(iso) {
+      const start = Date.parse(iso);
+      if (isNaN(start)) return '';
+      const minutes = Math.max(0, Math.round((Date.now() - start) / 60000));
+      if (minutes < 1) return 'less than a minute';
+      if (minutes < 60) return minutes + (minutes === 1 ? ' minute' : ' minutes');
+      const hours = Math.floor(minutes / 60);
+      const restMinutes = minutes % 60;
+      if (hours < 24) {
+        return hours + (hours === 1 ? ' hour' : ' hours') + (restMinutes ? ' ' + restMinutes + 'm' : '');
+      }
+      const days = Math.floor(hours / 24);
+      const restHours = hours % 24;
+      return days + (days === 1 ? ' day' : ' days') + (restHours ? ' ' + restHours + 'h' : '');
+    }
+
     function renderStatusComponents() {
       const list = $('statusComponentList');
       if (!statusComponents.length) {
@@ -460,9 +483,15 @@
           '<option value="' + value + '"' + (value === component.status ? ' selected' : '') + '>' +
           escapeHtml(COMPONENT_STATUS_LABELS[value]) + '</option>'
         ).join('');
+        const downFor = component.status && component.status !== 'operational' && component.updated_at
+          ? durationText(component.updated_at)
+          : '';
         return '<li>' +
           '<div class="status-component-head"><span class="status-component-name">' + escapeHtml(component.name) + '</span> ' +
           '<span class="status-pill status-' + escapeHtml(component.status) + '">' + escapeHtml(statusLabel(component.status)) + '</span></div>' +
+          (downFor
+            ? '<p class="status-component-age">' + escapeHtml(COMPONENT_AGE_PREFIX[component.status] || 'Down for ') + escapeHtml(downFor) + '</p>'
+            : '') +
           '<div class="status-component-controls">' +
           '<select data-component-status aria-label="Status for ' + escapeHtml(component.name) + '">' + options + '</select>' +
           '<button class="btn" type="button" data-update-component="' + escapeHtml(component.id) + '">Update</button>' +
@@ -487,6 +516,7 @@
         return '<li>' +
           '<div class="status-incident-main"><strong>' + escapeHtml(incident.name) + '</strong>' +
           '<span><span class="status-pill status-' + escapeHtml(incident.status) + '">' + escapeHtml(incident.status) + '</span></span>' +
+          (incident.created_at ? '<small>Ongoing for ' + escapeHtml(durationText(incident.created_at)) + '</small>' : '') +
           update + affected +
           '<small>' + escapeHtml(created) + '</small></div>' +
           '<div class="status-component-controls">' +

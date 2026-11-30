@@ -32,6 +32,7 @@ interface ComponentRow {
   status: string;
   group_id: string | null;
   position: number | null;
+  updated_at?: string | null;
   group?: boolean;
 }
 
@@ -191,6 +192,9 @@ Deno.serve(async (request) => {
             name: component.name,
             status: component.status,
             position: component.position,
+            // Statuspage bumps this when the component status changes, so the
+            // portal can show how long it has been off operational.
+            updated_at: component.updated_at || null,
           })),
         incidents: (incidents || [])
           .filter(incident => incident.status !== "resolved" && incident.status !== "postmortem")
