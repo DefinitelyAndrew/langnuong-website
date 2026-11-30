@@ -45,39 +45,32 @@
       z-index: 1;
       pointer-events: none;
       overflow: hidden;
+      /* Lets the iframe size itself against this box (cqw/cqh) rather than the
+         viewport, which matters because the hero is shorter than the screen
+         on phones. */
+      container-type: size;
     }
 
+    /* The YouTube player renders its own 16:9 box inside the iframe, so
+       object-fit/object-position do nothing here: the player simply letterboxes
+       inside a non-16:9 frame, which is what the black bands on phones were.
+       Instead the frame is oversized to 16:9 and centred, and the hero clips the
+       overflow, so the video covers the hero on every screen. */
     .hero-video-iframe {
       position: absolute;
-      inset: 0;
+      top: 50%;
+      /* Anchored left, not centred: the clip's first frames carry the baked-in
+         Làng Nướng title card on the left, so overflow is cropped off the right
+         on phones instead of eating the headline. */
+      left: 0;
+      /* fallback for browsers without container query units */
       width: 100%;
       height: 100%;
+      width: max(100cqw, 177.78cqh);
+      height: max(100cqh, 56.25cqw);
       border: none;
-      /* full-bleed cover so the video fills the hero without letterboxing.
-         object-fit: cover keeps the 16:9 frame filling edge-to-edge on every screen,
-         cropping only the parts that fall outside the hero box. */
-      object-fit: cover;
-      object-position: center;
+      transform: translateY(-50%);
     }
-
-    /* Mobile-friendly iframe sizing across devices.
-       Stays full-bleed (inset: 0) on every screen; only the crop shifts so the
-       subject stays visible when the hero gets short on phones.
-       Frame is nudged upward a touch so the action sits higher in the hero. */
-    @media (max-width: 479px) {
-      .hero-video-iframe { object-position: center 32%; }
-    }
-
-    @media (min-width: 480px) and (max-width: 767px) {
-      .hero-video-iframe { object-position: center 24%; }
-    }
-
-    @media (min-width: 768px) and (max-width: 1024px) {
-      .hero-video-iframe { object-position: center 22%; }
-    }
-
-    /* Desktop default: nudge the frame up a little (was center; now ~30% from top). */
-    .hero-video-iframe { object-position: center 30%; }
 
     /* Invisible overlay to block YouTube UI interactions */
     .hero-video-overlay {
