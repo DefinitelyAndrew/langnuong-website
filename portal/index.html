@@ -52,12 +52,19 @@
     .subscriber-list li:last-child { border-bottom: none; }
     .subscriber-list small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
     .subscriber-count { font-size: .9rem; color: var(--muted); margin: 10px 0 0; }
-    .status-component-list, .status-incident-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-    .status-component-list li, .status-incident-list li { border: 1px solid #eee8df; border-radius: 8px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .status-component-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .status-component-list li { border: 1px solid #eee8df; border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; justify-content: space-between; }
+    .status-component-list li.portal-empty { grid-column: 1 / -1; border: none; }
+    .status-component-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .status-incident-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    .status-incident-list li { border: 1px solid #eee8df; border-radius: 8px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     .status-component-name { font-weight: 600; font-size: .92rem; }
     .status-component-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .status-component-controls select, .status-component-controls input { padding: 8px 10px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; font-size: .85rem; background: #fff; color: var(--text); }
     .status-component-controls input { min-width: 220px; }
+    .status-component-list .status-component-controls { flex-wrap: nowrap; }
+    .status-component-list .status-component-controls select { flex: 1 1 auto; min-width: 0; }
+    .status-component-list .status-component-controls .btn { flex: 0 0 auto; }
     .status-component-controls .btn { padding: 8px 14px; font-size: .85rem; }
     .status-incident-main { display: flex; flex-direction: column; gap: 4px; min-width: 220px; }
     .status-incident-main small { color: var(--muted); font-size: .78rem; }
@@ -210,15 +217,15 @@
         <div class="portal-section" id="statusSection">
           <h2>System status</h2>
           <p class="portal-lead">Change the public status page without signing in to Atlassian. Updates go to <a href="https://langnuong.statuspage.io/" target="_blank" rel="noopener noreferrer">langnuong.statuspage.io</a> immediately.</p>
-          <div class="portal-grid">
-            <div class="portal-panel">
-              <div class="portal-toolbar" style="margin-bottom:10px;align-items:center;">
-                <h3 style="margin:0;">Components</h3>
-                <button class="btn" id="refreshStatusBtn" type="button">Refresh</button>
-              </div>
-              <ul class="status-component-list" id="statusComponentList"></ul>
-              <div class="portal-status" id="statusComponentStatus" role="status"></div>
+          <div class="portal-panel">
+            <div class="portal-toolbar" style="margin-bottom:10px;align-items:center;">
+              <h3 style="margin:0;">Components</h3>
+              <button class="btn" id="refreshStatusBtn" type="button">Refresh</button>
             </div>
+            <ul class="status-component-list" id="statusComponentList"></ul>
+            <div class="portal-status" id="statusComponentStatus" role="status"></div>
+          </div>
+          <div class="portal-grid" style="margin-top:20px;">
             <div class="portal-panel">
               <h3>Post an update</h3>
               <p class="portal-note" style="margin-bottom:14px;">Creates an incident on the status page. Components you have set to anything other than Operational are attached automatically.</p>
@@ -245,11 +252,11 @@
               </form>
               <div class="portal-status" id="statusIncidentCreateStatus" role="status"></div>
             </div>
-          </div>
-          <div class="portal-panel" style="margin-top:20px;">
-            <h3>Open updates</h3>
-            <ul class="status-incident-list" id="statusIncidentList"></ul>
-            <div class="portal-status" id="statusIncidentListStatus" role="status"></div>
+            <div class="portal-panel">
+              <h3>Open updates</h3>
+              <ul class="status-incident-list" id="statusIncidentList"></ul>
+              <div class="portal-status" id="statusIncidentListStatus" role="status"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -442,7 +449,7 @@
           escapeHtml(COMPONENT_STATUS_LABELS[value]) + '</option>'
         ).join('');
         return '<li>' +
-          '<div><span class="status-component-name">' + escapeHtml(component.name) + '</span> ' +
+          '<div class="status-component-head"><span class="status-component-name">' + escapeHtml(component.name) + '</span> ' +
           '<span class="status-pill status-' + escapeHtml(component.status) + '">' + escapeHtml(statusLabel(component.status)) + '</span></div>' +
           '<div class="status-component-controls">' +
           '<select data-component-status aria-label="Status for ' + escapeHtml(component.name) + '">' + options + '</select>' +
