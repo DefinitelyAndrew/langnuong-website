@@ -148,6 +148,36 @@ function pickComponentStatuses(value: unknown): Record<string, string> {
   return out;
 }
 
+/**
+ * Components an incident should hand back to operational when it is resolved.
+ * Only components still off operational are returned, and a component is left
+ * alone while another open incident still lists it, so resolving one incident
+ * cannot clear an outage that a different incident owns.
+ */
+async function componentsToRestore(incidentId: string): Promise<ComponentRow[]> {
+  const [incident, components, incidents] = await Promise.all([
+    statuspage<IncidentRow>(`/incidents/${encodeURIComponent(incidentId)}`),
+    statuspage<ComponentRow[]>("/components"),
+    statuspage<IncidentRow[]>("/incidents"),
+  ]);
+
+  const affected = new Set((incident.components || []).map(component => component.id));
+  if (!affected.size) return [];
+
+  const ownedByOtherIncident = new Set<string>();
+  for (const other of incidents || []) {
+    if (other.id === incidentId) continue;
+    if (other.status === "resolved" || other.status === "postmortem") continue;
+    for (const component of other.components || []) ownedByOtherIncident.add(component.id);
+  }
+
+  return (components || []).filter(component =>
+    affected.has(component.id) &&
+    !ownedByOtherIncident.has(component.id) &&
+    component.status !== "operational"
+  );
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -287,6 +317,20 @@ Deno.serve(async (request) => {
         return jsonResponse({ error: "Add a message for this update" }, 400);
       }
 
+      const resolved = status === "resolved";
+
+      // Resolving an incident must not leave its components red on the public
+      // page, so they go back to operational in the same request. Reading them
+      // is best effort: it must never block the resolution itself.
+      let restore: ComponentRow[] = [];
+      if (resolved) {
+        try {
+          restore = await componentsToRestore(incidentId);
+        } catch (error) {
+          console.error("Could not read the incident's components:", error);
+        }
+      }
+
       const incident: Record<string, unknown> = { status };
       if (message) incident.body = message;
 
@@ -294,11 +338,33 @@ Deno.serve(async (request) => {
         method: "PATCH",
         body: JSON.stringify({ incident }),
       });
-      const resolved = status === "resolved";
+
+      const restored: Array<{ id: string; name: string; was: string }> = [];
+      const restoreFailed: string[] = [];
+      for (const component of restore) {
+        try {
+          const patched = await statuspage<ComponentRow>(
+            `/components/${encodeURIComponent(component.id)}`,
+            { method: "PATCH", body: JSON.stringify({ component: { status: "operational" } }) },
+          );
+          restored.push({ id: patched.id, name: patched.name, was: component.status });
+        } catch (error) {
+          console.error(`Could not return component ${component.id} to operational:`, error);
+          restoreFailed.push(component.name);
+        }
+      }
+
       const updateFields = [
         { name: "Incident", value: updated.name },
         { name: "New status", value: statusLabel(status), inline: true },
         ...(message ? [{ name: "Message", value: message }] : []),
+        ...(restored.length
+          ? [{
+            name: "Back to operational",
+            value: restored.map(component => `${component.name} (was ${statusLabel(component.was)})`).join(", "),
+          }]
+          : []),
+        ...(restoreFailed.length ? [{ name: "Still not operational", value: restoreFailed.join(", ") }] : []),
         { name: "Updated by", value: staffEmail },
       ];
       await sendDiscordLog(
@@ -309,6 +375,8 @@ Deno.serve(async (request) => {
       );
       return jsonResponse({
         incident: { id: updated.id, name: updated.name, status: updated.status },
+        componentsRestored: restored.map(component => ({ id: component.id, name: component.name })),
+        componentsFailed: restoreFailed,
       }, 200);
     }
 

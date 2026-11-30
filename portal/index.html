@@ -81,6 +81,10 @@
     .status-investigating, .status-identified, .status-monitoring { background: #fdf3d6; color: #7a5a00; }
     .status-resolved { background: #e4f4e8; color: #1b6b32; }
   </style>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="../favicon-512.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 </head>
 <body>
   <header class="site-header">
@@ -962,8 +966,13 @@
       button.disabled = true;
       setStatus('statusIncidentListStatus', 'Updating…');
       try {
-        await callStatusAdmin({ action: 'update-incident', incident_id: incidentId, status, message });
-        setStatus('statusIncidentListStatus', status === 'resolved' ? 'Update resolved.' : 'Update posted.');
+        const result = await callStatusAdmin({ action: 'update-incident', incident_id: incidentId, status, message });
+        const restoredNames = ((result && result.componentsRestored) || []).map(component => component.name);
+        const failedNames = (result && result.componentsFailed) || [];
+        let message2 = status === 'resolved' ? 'Incident resolved.' : 'Update posted.';
+        if (restoredNames.length) message2 += ' Back to operational: ' + restoredNames.join(', ') + '.';
+        if (failedNames.length) message2 += ' Still not operational: ' + failedNames.join(', ') + '.';
+        setStatus('statusIncidentListStatus', message2);
         await loadStatusPage();
       } catch (error) {
         setStatus('statusIncidentListStatus', error && error.message ? error.message : 'Could not update that incident', true);
