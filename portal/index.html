@@ -30,6 +30,8 @@
     .portal-toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
     .portal-toolbar h2 { font-size: 1.6rem; }
     .portal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .portal-select { padding: 9px 12px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; background: #fff; color: var(--text); }
+    .portal-select:focus { outline: 2px solid var(--gold-dark); outline-offset: 1px; border-color: var(--brown); }
     .portal-user { font-size: .88rem; color: var(--muted); }
     .portal-table-wrap { overflow-x: auto; border: 1px solid #e5e0d8; border-radius: 10px; background: #fff; }
     table.portal-table { width: 100%; border-collapse: collapse; font-size: .88rem; min-width: 900px; }
@@ -139,7 +141,12 @@
             <h2>Reservations</h2>
             <p class="portal-user" id="portalUser"></p>
           </div>
-          <div class="portal-actions">
+          <div class="portal-actions" style="align-items:center;">
+            <label for="reservationFilter" class="portal-user" style="margin:0;">Show</label>
+            <select class="portal-select" id="reservationFilter">
+              <option value="upcoming" selected>Upcoming only</option>
+              <option value="all">All reservations</option>
+            </select>
             <button class="btn" id="refreshBtn" type="button">Refresh reservations</button>
             <button class="btn" id="signOutBtn" type="button">Sign out</button>
           </div>
@@ -161,6 +168,7 @@
             <tbody id="reservationRows"></tbody>
           </table>
         </div>
+        <p class="portal-note" id="reservationFilterNote" style="margin:10px 0 0;"></p>
         <div class="portal-actions" id="reservationPager" style="margin-top:12px;align-items:center;justify-content:flex-end;" hidden>
           <button class="btn" id="prevReservationsBtn" type="button">Previous</button>
           <span class="portal-user" id="reservationPageInfo" style="min-width:120px;text-align:center;"></span>
@@ -305,7 +313,10 @@
     let shortlinksData = [];
     let reservationsData = [];
     let reservationPage = 1;
-    let reservationSort = { key: 'when', dir: 'desc' };
+    let reservationSort = { key: 'when', dir: 'asc' };
+    // "upcoming" hides reservations whose date and time have already passed; any
+    // column sort switches back to showing everything.
+    let reservationFilter = 'upcoming';
     const RESERVATIONS_PER_PAGE = 8;
 
     function showPanel(name) {
@@ -575,6 +586,24 @@
       await Promise.all([loadReservations(), loadSubscribers(), loadShortlinks(), loadStatusPage()]);
     }
 
+    // Reservations store a Singapore date and time, so compare them in SGT.
+    function reservationTimestamp(reservation) {
+      const date = String(reservation.reserved_date || '');
+      const time = String(reservation.reserved_time || '').slice(0, 5) || '00:00';
+      const stamp = Date.parse(date + 'T' + time + ':00+08:00');
+      return isNaN(stamp) ? null : stamp;
+    }
+
+    function reservationHasEnded(reservation) {
+      const stamp = reservationTimestamp(reservation);
+      return stamp !== null && stamp < Date.now();
+    }
+
+    function visibleReservations() {
+      if (reservationFilter !== 'upcoming') return reservationsData;
+      return reservationsData.filter(reservation => !reservationHasEnded(reservation));
+    }
+
     function sortReservations() {
       const dir = reservationSort.dir === 'asc' ? 1 : -1;
       reservationsData.sort((a, b) => {
@@ -603,16 +632,25 @@
     function renderReservationsPage() {
       const rows = $('reservationRows');
       const pager = $('reservationPager');
-      if (!reservationsData.length) {
-        rows.innerHTML = '<tr><td colspan="7" class="portal-empty">No reservations yet.</td></tr>';
+      const visible = visibleReservations();
+      const hiddenEnded = reservationsData.length - visible.length;
+
+      $('reservationFilterNote').textContent = hiddenEnded
+        ? hiddenEnded + ' ended reservation' + (hiddenEnded === 1 ? '' : 's') +
+          ' hidden. Click a column heading, or choose “All reservations”, to show them.'
+        : '';
+
+      if (!visible.length) {
+        rows.innerHTML = '<tr><td colspan="7" class="portal-empty">' +
+          (reservationsData.length ? 'No upcoming reservations.' : 'No reservations yet.') + '</td></tr>';
         pager.hidden = true;
         return;
       }
 
-      const totalPages = Math.max(1, Math.ceil(reservationsData.length / RESERVATIONS_PER_PAGE));
+      const totalPages = Math.max(1, Math.ceil(visible.length / RESERVATIONS_PER_PAGE));
       reservationPage = Math.min(Math.max(1, reservationPage), totalPages);
       const start = (reservationPage - 1) * RESERVATIONS_PER_PAGE;
-      const pageItems = reservationsData.slice(start, start + RESERVATIONS_PER_PAGE);
+      const pageItems = visible.slice(start, start + RESERVATIONS_PER_PAGE);
 
       rows.innerHTML = pageItems.map(reservation => {
         const status = String(reservation.status || '');
@@ -894,7 +932,7 @@
       }
     });
     $('nextReservationsBtn').addEventListener('click', () => {
-      const totalPages = Math.max(1, Math.ceil(reservationsData.length / RESERVATIONS_PER_PAGE));
+      const totalPages = Math.max(1, Math.ceil(visibleReservations().length / RESERVATIONS_PER_PAGE));
       if (reservationPage < totalPages) {
         reservationPage += 1;
         renderReservationsPage();
@@ -909,10 +947,22 @@
           reservationSort.key = key;
           reservationSort.dir = key === 'when' ? 'desc' : 'asc';
         }
+        // Sorting by a column is the way back to every reservation, ended ones included.
+        reservationFilter = 'all';
+        $('reservationFilter').value = 'all';
         reservationPage = 1;
         sortReservations();
         renderReservationsPage();
       });
+    });
+    $('reservationFilter').addEventListener('change', event => {
+      reservationFilter = event.target.value === 'all' ? 'all' : 'upcoming';
+      if (reservationFilter === 'upcoming') {
+        reservationSort = { key: 'when', dir: 'asc' };
+      }
+      reservationPage = 1;
+      sortReservations();
+      renderReservationsPage();
     });
     $('refreshSubscribersBtn').addEventListener('click', loadSubscribers);
     $('refreshShortlinksBtn').addEventListener('click', loadShortlinks);
