@@ -31,6 +31,24 @@
   </header>
 
 <style>
+    /* ===== HERO: Righteous, self-hosted, for the reel's small caption ===== */
+    @font-face {
+      font-family: "Righteous";
+      src: url("Righteous-Regular.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: "Righteous";
+      src: url("Righteous-Regular-ext.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
     /* ===== HERO: looping brand reel (title card + food scenes) ===== */
     .hero {
       position: relative;
@@ -75,14 +93,16 @@
     }
     .hero-welcome {
       margin: 0;
-      font-size: clamp(.9rem, 2vh, 1.25rem);
-      font-weight: 300;
+      font-family: "Righteous", "Gilroy", Arial, sans-serif;
+      font-size: clamp(.95rem, 2.1vh, 1.3rem);
+      font-weight: 400;
       letter-spacing: .08em;
       color: #f6eee3;
     }
     .hero-welcome span {
       display: block;
       margin-top: .55rem;
+      font-family: "Gilroy", Arial, Helvetica, sans-serif;
       font-size: clamp(1.3rem, 4.2vh, 2.5rem);
       font-weight: 600;
       line-height: 1.25;
@@ -152,10 +172,12 @@
     .hero-sub {
       margin: 0;
       max-width: 40ch;
-      font-size: clamp(.82rem, 1.5vw, 1.02rem);
-      font-weight: 300;
-      line-height: 1.55;
-      color: rgba(247, 239, 226, .78);
+      font-family: "Righteous", "Gilroy", Arial, sans-serif;
+      font-size: clamp(.85rem, 1.55vw, 1.05rem);
+      font-weight: 400;
+      line-height: 1.5;
+      letter-spacing: .01em;
+      color: rgba(247, 239, 226, .82);
     }
 
     /* Phones and small tablets: the panel fills the reel and centres the text. */
