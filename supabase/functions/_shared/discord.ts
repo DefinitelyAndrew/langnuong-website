@@ -22,6 +22,7 @@ export const DISCORD_CHANNELS = {
   otp: "1570861246763372615",
   recaptcha: "1570861694219976704",
   visits: "1570861803087339607",
+  status: "1576899961562341376",
 } as const;
 
 export type DiscordChannel = keyof typeof DISCORD_CHANNELS;
@@ -35,6 +36,7 @@ const WEBHOOK_ENV: Record<DiscordChannel, string> = {
   otp: "DISCORD_WEBHOOK_OTP",
   recaptcha: "DISCORD_WEBHOOK_RECAPTCHA",
   visits: "DISCORD_WEBHOOK_VISITS",
+  status: "DISCORD_WEBHOOK_STATUS",
 };
 
 export const BRANCH_CHANNELS: Record<string, DiscordChannel> = {

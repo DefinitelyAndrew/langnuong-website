@@ -1,4 +1,5 @@
 import { callSupabaseRpc } from "../_shared/supabase-rpc.ts";
+import { sendDiscordLog } from "../_shared/discord.ts";
 
 // Lets approved staff update the public Statuspage (components and incidents)
 // from the staff portal. The Statuspage API key is page-level admin with no
@@ -128,6 +129,12 @@ async function statuspage<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+/** "major_outage" -> "Major outage", for log fields. */
+function statusLabel(value: string): string {
+  const text = String(value || "").replace(/_/g, " ").trim();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : "—";
+}
+
 function pickComponentStatuses(value: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (!value || typeof value !== "object") return out;
@@ -212,6 +219,11 @@ Deno.serve(async (request) => {
         `/components/${encodeURIComponent(componentId)}`,
         { method: "PATCH", body: JSON.stringify({ component: { status } }) },
       );
+      await sendDiscordLog("status", "Status page component updated", [
+        { name: "Component", value: updated.name, inline: true },
+        { name: "New status", value: statusLabel(updated.status), inline: true },
+        { name: "Changed by", value: staffEmail },
+      ], 0x0ea5e9);
       return jsonResponse({
         component: { id: updated.id, name: updated.name, status: updated.status },
       }, 200);
@@ -243,6 +255,17 @@ Deno.serve(async (request) => {
         method: "POST",
         body: JSON.stringify({ incident }),
       });
+      const affected = (created.components || [])
+        .map(component => `${component.name} (${statusLabel(component.status)})`)
+        .join(", ") || componentIds.join(", ");
+      await sendDiscordLog("status", "Status page incident posted", [
+        { name: "Incident", value: created.name },
+        { name: "Status", value: statusLabel(status), inline: true },
+        { name: "Impact", value: statusLabel(impact), inline: true },
+        { name: "Message", value: message },
+        { name: "Components", value: affected || "None affected" },
+        { name: "Posted by", value: staffEmail },
+      ], 0xf59e0b);
       return jsonResponse({
         incident: { id: created.id, name: created.name, status: created.status },
       }, 200);
@@ -267,6 +290,19 @@ Deno.serve(async (request) => {
         method: "PATCH",
         body: JSON.stringify({ incident }),
       });
+      const resolved = status === "resolved";
+      const updateFields = [
+        { name: "Incident", value: updated.name },
+        { name: "New status", value: statusLabel(status), inline: true },
+        ...(message ? [{ name: "Message", value: message }] : []),
+        { name: "Updated by", value: staffEmail },
+      ];
+      await sendDiscordLog(
+        "status",
+        resolved ? "Status page incident resolved" : "Status page incident updated",
+        updateFields,
+        resolved ? 0x22c55e : 0x6366f1,
+      );
       return jsonResponse({
         incident: { id: updated.id, name: updated.name, status: updated.status },
       }, 200);
