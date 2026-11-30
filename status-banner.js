@@ -2,16 +2,17 @@
  *
  * Reads the public Statuspage summary and shows any open incident or scheduled
  * maintenance as a card in the bottom-right corner (full width along the bottom
- * on phones). Dismissals live in cookies, keyed to the update itself, so a new
- * update on the same incident appears again.
+ * on phones). Dismissals are stored per notice: closing a card hides that update
+ * until it changes, and "Don't show again" retires that one event for good.
+ * Neither choice touches any other incident or maintenance.
  */
 (function () {
   var SUMMARY_URL = 'https://langnuong.statuspage.io/api/v2/summary.json';
   var STATUS_PAGE = 'https://langnuong.statuspage.io/';
   var DISMISS_COOKIE = 'ln_status_dismissed';
-  var MUTE_COOKIE = 'ln_status_muted';
-  var DISMISS_DAYS = 30;
-  var MUTE_DAYS = 30;
+  var DISMISS_DAYS = 180;
+  /* Stored instead of an update signature: never show this event again. */
+  var FOREVER = '*';
   var MAX_CARDS = 3;
   var TIME_ZONE = 'Asia/Singapore';
   var TIME_ZONE_LABEL = 'SGT';
@@ -106,6 +107,11 @@
     writeCookie(DISMISS_COOKIE, JSON.stringify(map), DISMISS_DAYS);
   }
 
+  function isDismissed(dismissed, notice) {
+    var stored = dismissed[notice.id];
+    return stored === FOREVER || stored === notice.signature;
+  }
+
   function relativeTime(iso) {
     var then = Date.parse(iso);
     if (isNaN(then)) return '';
@@ -191,7 +197,7 @@
 
     var dismissed = readDismissed();
     return notices.filter(function (notice) {
-      return dismissed[notice.id] !== notice.signature;
+      return !isDismissed(dismissed, notice);
     }).slice(0, MAX_CARDS);
   }
 
@@ -221,10 +227,11 @@
       article.remove();
       prune();
     });
+    // Only this notice is retired; other incidents and maintenance still show.
     article.querySelector('.ln-status-mute').addEventListener('click', function () {
-      writeCookie(MUTE_COOKIE, '1', MUTE_DAYS);
-      var root = document.getElementById('lnStatusBanners');
-      if (root) root.remove();
+      dismiss(notice.id, FOREVER);
+      article.remove();
+      prune();
     });
 
     return article;
@@ -237,7 +244,6 @@
 
   function show(notices) {
     if (!notices.length) return;
-    if (readCookie(MUTE_COOKIE)) return;
 
     var style = document.createElement('style');
     style.textContent = STYLES;
@@ -255,7 +261,12 @@
   }
 
   function init() {
-    if (readCookie(MUTE_COOKIE)) return;
+    // Retire the old site-wide mute: those visitors muted everything at once,
+    // which is no longer what the button does.
+    try {
+      document.cookie = 'ln_status_muted=; max-age=0; path=/';
+    } catch (error) {}
+
     fetch(SUMMARY_URL, { cache: 'no-store' })
       .then(function (response) {
         if (!response.ok) throw new Error('status ' + response.status);
