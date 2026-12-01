@@ -75,6 +75,24 @@
     }, firstLabel || undefined);
   }
 
+  // A labelled pin, so the venue's name and address read straight off the map
+  // instead of only appearing after a click, the way Google Maps labels a place.
+  function pinElement(label) {
+    var pin = document.createElement('div');
+    pin.className = 'map-gl-pin';
+
+    var dot = document.createElement('span');
+    dot.className = 'map-gl-pin-dot';
+
+    var text = document.createElement('span');
+    text.className = 'map-gl-pin-label';
+    text.textContent = label;
+
+    pin.appendChild(dot);
+    pin.appendChild(text);
+    return pin;
+  }
+
   function initBlock(block) {
     var twoD = block.querySelector('.map-wrap');
     if (!twoD) return;
@@ -156,9 +174,8 @@
         map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
         map.addControl(new maplibregl.ScaleControl({ maxWidth: 90, unit: 'metric' }), 'bottom-left');
 
-        new maplibregl.Marker({ color: '#492200' })
+        new maplibregl.Marker({ element: pinElement(label), anchor: 'center' })
           .setLngLat([lng, lat])
-          .setPopup(new maplibregl.Popup({ offset: 26 }).setText(label))
           .addTo(map);
 
         map.on('load', function () {
