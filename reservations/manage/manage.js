@@ -8,7 +8,10 @@
   const VENUE_NAME = cfg.VENUE_NAME || 'Lang Nuong Vietnam BBQ & Exclusive';
   const VENUE_ADDRESS = cfg.VENUE_ADDRESS || '271 Jalan Besar Road, Singapore 208941';
   const BRANCHES = window.RESERVATION_BRANCHES || {};
-  const MIN_LEAD_HOURS = 3;
+  // Moving a booking closes 1 hour 30 minutes before its reserved time, and any
+  // new slot must also be at least 1 hour 30 minutes away.
+  const MIN_LEAD_HOURS = 1.5;
+  const RESCHEDULE_CUTOFF_HOURS = 1.5;
   const BOOKING_WINDOW_MONTHS = 6;
 
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -73,8 +76,21 @@
     return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, minute, 0, 0);
   }
 
+  function hoursFromNow(dateValue, time) {
+    return (slotDateTime(dateValue, time).getTime() - Date.now()) / 3600000;
+  }
+
   function isSlotBookable(dateValue, time) {
-    return (slotDateTime(dateValue, time).getTime() - Date.now()) / 3600000 >= MIN_LEAD_HOURS;
+    return hoursFromNow(dateValue, time) >= MIN_LEAD_HOURS;
+  }
+
+  function leadText(hours) {
+    const whole = Math.floor(hours);
+    const minutes = Math.round((hours - whole) * 60);
+    const parts = [];
+    if (whole) parts.push(whole + (whole === 1 ? ' hour' : ' hours'));
+    if (minutes) parts.push(minutes + (minutes === 1 ? ' minute' : ' minutes'));
+    return parts.join(' ') || '0 minutes';
   }
 
   function bookableTimes(dateValue) {
@@ -178,6 +194,10 @@
     load().then(function (row) {
       if (!row) return;
       if (row.status === 'cancelled') return;
+      if (hoursFromNow(row.reserved_date, row.reserved_time) < RESCHEDULE_CUTOFF_HOURS) {
+        show('tooLate');
+        return;
+      }
       show('actions');
 
       const dateInput = $('newDate');
@@ -322,7 +342,8 @@
           return;
         }
         const messages = {
-          too_soon: 'That time is less than ' + MIN_LEAD_HOURS + ' hours away. Please pick a later slot.',
+          too_soon: 'That time is less than ' + leadText(MIN_LEAD_HOURS) + ' away. Please pick a later slot.',
+          too_late: 'This booking starts in less than ' + leadText(RESCHEDULE_CUTOFF_HOURS) + ', so it can no longer be moved online. Please call us.',
           cancelled: 'This reservation has been cancelled, so it cannot be moved.',
           not_found: 'We could not find this reservation.',
           invalid_time: 'That time is not valid.'

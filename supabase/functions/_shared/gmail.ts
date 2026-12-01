@@ -46,6 +46,22 @@ function wrapBase64(value: string): string {
   return value.match(/.{1,76}/g)?.join("\r\n") || "";
 }
 
+async function sendAttempt(accessToken: string, body: string): Promise<Response> {
+  try {
+    return await fetch(GMAIL_API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body,
+    });
+  } catch (error) {
+    // Surface a network failure as a retryable status rather than a throw.
+    throw new Error(`Gmail API unreachable: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 function validateEmail(value: string): string {
   const trimmed = value.trim();
   if (/[\r\n]/.test(trimmed) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
@@ -171,15 +187,15 @@ export async function sendGmailEmails(messages: GmailMessage[]): Promise<void> {
 
   await Promise.all(messages.map(async (message, index) => {
     const mimeMessage = buildMimeMessage(message, recipients[index], fromEmail, fromName);
+    const body = JSON.stringify({ raw: encodeBase64Url(mimeMessage) });
 
-    const response = await fetch(GMAIL_API_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${tokenData.access_token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ raw: encodeBase64Url(mimeMessage) }),
-    });
+    // Try to fix a transient blip ourselves before anyone is notified: one retry
+    // after a short pause for a network error or a 5xx from Gmail.
+    let response = await sendAttempt(tokenData.access_token as string, body);
+    if (!response.ok && (response.status === 429 || response.status >= 500)) {
+      await new Promise(resolve => setTimeout(resolve, 900));
+      response = await sendAttempt(tokenData.access_token as string, body);
+    }
     if (!response.ok) {
       throw new Error(`Gmail API send failed (${response.status}): ${await response.text()}`);
     }

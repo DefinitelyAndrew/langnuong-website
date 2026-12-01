@@ -1,5 +1,5 @@
 import { callSupabaseRpc } from "../_shared/supabase-rpc.ts";
-import { sendDiscordLog } from "../_shared/discord.ts";
+import { sendDiscordFailure, sendDiscordLog } from "../_shared/discord.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -138,6 +138,35 @@ Deno.serve(async (request) => {
       { name: "Page", value: text(body.page, "/portal/").slice(0, 200), inline: true },
       ...(detail ? [{ name: "Detail", value: detail }] : []),
     ], 0x3b82f6);
+    return jsonResponse({ ok: true }, 200);
+  }
+
+  // A failure inside the portal is reported with the browser's own self-check so
+  // the on-call person can see what the guest of the staff member saw.
+  if (event === "client-error") {
+    const diagnostics = (body.diagnostics || {}) as Record<string, unknown>;
+    const checkLines = Object.keys(diagnostics)
+      .map(key => `${key}: ${text(diagnostics[key], "—")}`)
+      .slice(0, 8);
+    const signedIn = String(diagnostics.signedIn) === "true";
+    if (signedIn) {
+      try {
+        const email = await signedInEmail(request);
+        checkLines.unshift(`staff: ${email}`);
+      } catch {
+        checkLines.unshift("staff: session could not be verified");
+      }
+    }
+
+    await sendDiscordFailure(
+      `Website error — ${text(body.context, "unknown feature").slice(0, 120)}`,
+      [
+        { name: "Where", value: text(body.page, "/").slice(0, 300) },
+        { name: "Message", value: text(body.message, "—").slice(0, 500) || detail || "—" },
+        ...(text(body.detail) ? [{ name: "Extra", value: text(body.detail).slice(0, 500) }] : []),
+      ],
+      { checked: checkLines.length ? checkLines : ["No browser diagnostics supplied"] },
+    );
     return jsonResponse({ ok: true }, 200);
   }
 

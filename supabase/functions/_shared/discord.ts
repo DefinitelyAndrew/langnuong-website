@@ -23,7 +23,11 @@ export const DISCORD_CHANNELS = {
   recaptcha: "1570861694219976704",
   visits: "1570861803087339607",
   status: "1576899961562341376",
+  failures: "1577238272512360488",
 } as const;
+
+/** Whoever is on call for website failures. */
+export const FAILURE_PING_USER_ID = "1118354685812822077";
 
 export type DiscordChannel = keyof typeof DISCORD_CHANNELS;
 
@@ -37,6 +41,7 @@ const WEBHOOK_ENV: Record<DiscordChannel, string> = {
   recaptcha: "DISCORD_WEBHOOK_RECAPTCHA",
   visits: "DISCORD_WEBHOOK_VISITS",
   status: "DISCORD_WEBHOOK_STATUS",
+  failures: "DISCORD_WEBHOOK_FAILURES",
 };
 
 export const BRANCH_CHANNELS: Record<string, DiscordChannel> = {
@@ -51,10 +56,13 @@ export const BRANCH_NAMES: Record<string, string> = {
   bodevegetarian: "Bo De Vegetarian",
 };
 
-function embedPayload(title: string, fields: DiscordField[], color: number) {
+function embedPayload(title: string, fields: DiscordField[], color: number, mention = "") {
   return {
     username: "Lang Nuong Website",
-    allowed_mentions: { parse: [] as string[] },
+    ...(mention ? { content: mention } : {}),
+    allowed_mentions: mention
+      ? { parse: [] as string[], users: [FAILURE_PING_USER_ID] }
+      : { parse: [] as string[] },
     embeds: [{
       title: clip(title, 256),
       color,
@@ -76,11 +84,9 @@ function embedPayload(title: string, fields: DiscordField[], color: number) {
  * reservation/email action that triggered the log. Silently no-ops when neither
  * DISCORD_BOT_TOKEN nor that channel's webhook is configured.
  */
-export async function sendDiscordLog(
+async function postDiscord(
   channel: DiscordChannel,
-  title: string,
-  fields: DiscordField[],
-  color = 0x492200,
+  payload: unknown,
 ): Promise<void> {
   const webhookUrl = Deno.env.get(WEBHOOK_ENV[channel]);
   const botToken = Deno.env.get("DISCORD_BOT_TOKEN");
@@ -96,7 +102,7 @@ export async function sendDiscordLog(
         "Content-Type": "application/json",
         ...(webhookUrl ? {} : { Authorization: `Bot ${botToken}` }),
       },
-      body: JSON.stringify(embedPayload(title, fields, color)),
+      body: JSON.stringify(payload),
       signal: controller.signal,
     });
     if (!response.ok) {
@@ -107,4 +113,43 @@ export async function sendDiscordLog(
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function sendDiscordLog(
+  channel: DiscordChannel,
+  title: string,
+  fields: DiscordField[],
+  color = 0x492200,
+): Promise<void> {
+  await postDiscord(channel, embedPayload(title, fields, color));
+}
+
+/**
+ * Anything that broke and needs a person: pings the on-call user in the failures
+ * channel. Adds the self-check attempts already made so nobody repeats them.
+ */
+export async function sendDiscordFailure(
+  title: string,
+  fields: DiscordField[],
+  options: { checked?: string[]; retried?: boolean } = {},
+): Promise<void> {
+  const checks = options.checked && options.checked.length
+    ? options.checked.map(item => `• ${item}`).join("\n")
+    : "• No automatic fix applied";
+  const retryNote = options.retried
+    ? "Retried once automatically before reporting."
+    : "No retry was possible.";
+
+  await postDiscord(
+    "failures",
+    embedPayload(
+      title,
+      [
+        ...fields,
+        { name: "Self-check", value: `${retryNote}\n${checks}` },
+      ],
+      0xdc2626,
+      `<@${FAILURE_PING_USER_ID}>`,
+    ),
+  );
 }

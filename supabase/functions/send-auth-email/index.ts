@@ -1,7 +1,18 @@
 import { Webhook } from "https://esm.sh/standardwebhooks@1.0.0";
 import { GmailDailyLimitError, sendGmailEmail, sendGmailEmails } from "../_shared/gmail.ts";
 import { callSupabaseRpc } from "../_shared/supabase-rpc.ts";
-import { sendDiscordLog } from "../_shared/discord.ts";
+import { sendDiscordFailure, sendDiscordLog } from "../_shared/discord.ts";
+import { brandedEmail } from "../_shared/email-template.ts";
+import { environmentChecks } from "../_shared/diagnostics.ts";
+
+const REQUIRED_SETTINGS = [
+  "SEND_EMAIL_HOOK_SECRET",
+  "GMAIL_FROM_EMAIL",
+  "GMAIL_CLIENT_ID",
+  "GMAIL_CLIENT_SECRET",
+  "GMAIL_REFRESH_TOKEN",
+  "SUPABASE_URL",
+];
 
 interface AuthEmailPayload {
   user?: { email?: string; new_email?: string };
@@ -88,6 +99,10 @@ Deno.serve(async (request) => {
       allowed = await callSupabaseRpc<boolean>("portal_email_allowed", { p_email: email });
     } catch (error) {
       console.error("Portal allowlist check failed:", error);
+      await sendDiscordFailure("Portal sign-in could not be verified", [
+        { name: "Email", value: email },
+        { name: "Error", value: error instanceof Error ? error.message : String(error) },
+      ], { checked: environmentChecks(REQUIRED_SETTINGS), retried: true });
       return jsonResponse({ error: "Could not verify portal access" }, 500);
     }
     if (!allowed) {
@@ -119,16 +134,27 @@ Deno.serve(async (request) => {
     if (action === "email_change" && newEmail && token && tokenNew) {
       const currentEmailLink = verificationLink(tokenHashNew, action, redirectTo);
       const newEmailLink = verificationLink(tokenHash, action, redirectTo);
+      const changeEmailHtml = (code: string, link: string | null) => brandedEmail({
+        eyebrow: "Email change",
+        heading: "Confirm your new email address",
+        preheader: `Your confirmation code is ${code}`,
+        intro: "Enter this code to confirm the change. Until it is confirmed, your current address stays on the account.",
+        code,
+        actions: link ? [{ label: "Confirm email change", url: link }] : [],
+        note: "If you did not ask for this change, ignore this email — nothing will be updated.",
+      });
       await sendGmailEmails([
         {
           to: email,
           subject,
           text: `Your code to confirm this email change is ${token}.${currentEmailLink ? `\n\nOr confirm here: ${currentEmailLink}` : ""}`,
+          html: changeEmailHtml(token, currentEmailLink),
         },
         {
           to: newEmail,
           subject,
           text: `Your code to confirm this email change is ${tokenNew}.${newEmailLink ? `\n\nOr confirm here: ${newEmailLink}` : ""}`,
+          html: changeEmailHtml(tokenNew, newEmailLink),
         },
       ]);
     } else {
@@ -141,7 +167,26 @@ Deno.serve(async (request) => {
           ? `Your Lang Nuong verification code: ${code}.\n\nEnter this code on the verification page to continue. If you did not request it, you can ignore this email.`
           : `Your Lang Nuong verification code is ${code}.\n\n${instruction}${link ? `\n\nOr continue using this link: ${link}` : ""}\n\nIf you did not request it, you can ignore this email.`
         : `This is a security notification about your Lang Nuong account (${action}). If you did not make this change, please contact us at 9632 6039.`;
-      await sendGmailEmail(recipient, subject, text);
+      const purpose = isReservationOtp
+        ? "Reservation verification"
+        : isPortalOtp
+        ? "Staff portal sign-in"
+        : "Account verification";
+      const emailHtml = brandedEmail({
+        eyebrow: purpose,
+        heading: code ? "Your verification code" : "A security notice for your account",
+        preheader: code ? `Your Lang Nuong verification code is ${code}` : "Security notice for your Lang Nuong account",
+        intro: code
+          ? `Hi${email ? " " + email.split("@")[0] : ""}, here is the code you asked for. It is valid for a short time and can only be used once.`
+          : `This is a security notification about your Lang Nuong account (${action}).`,
+        code: code || undefined,
+        paragraphs: code
+          ? [instruction, "If you did not request it, you can ignore this email."]
+          : ["If you did not make this change, please contact us at 9632 6039 so we can secure the account."],
+        actions: link ? [{ label: "Continue securely", url: link }] : [],
+        note: "For your safety, never share this code with anyone — our team will never ask for it.",
+      });
+      await sendGmailEmail(recipient, subject, text, undefined, emailHtml);
     }
     const purpose = isReservationOtp
       ? "Reservation verification"
@@ -157,18 +202,18 @@ Deno.serve(async (request) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (error instanceof GmailDailyLimitError) {
-      await sendDiscordLog("otp", "OTP failed — daily email limit reached", [
+      await sendDiscordFailure("OTP failed — daily email limit reached", [
         { name: "Recipient", value: email },
         { name: "Action", value: action, inline: true },
-      ], 0xf59e0b);
+      ], { checked: environmentChecks(REQUIRED_SETTINGS) });
       return jsonResponse({ error: "Daily email limit reached. Please try again after midnight Singapore time." }, 429);
     }
     console.error("Could not send Supabase Auth email:", error);
-    await sendDiscordLog("otp", "OTP failed — email delivery error", [
+    await sendDiscordFailure("OTP failed — email delivery error", [
       { name: "Recipient", value: email },
       { name: "Action", value: action, inline: true },
       { name: "Error", value: message },
-    ], 0xdc2626);
+    ], { checked: environmentChecks(REQUIRED_SETTINGS), retried: true });
     return jsonResponse({ error: "Email delivery failed" }, 500);
   }
 });

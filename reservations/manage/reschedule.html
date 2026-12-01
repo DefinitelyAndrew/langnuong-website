@@ -33,7 +33,6 @@
       <dl class="summary-rows">
         <div class="summary-row"><dt>Reference</dt><dd id="summaryRef">—</dd></div>
         <div class="summary-row"><dt>When</dt><dd id="summaryWhen">—</dd></div>
-        <div class="summary-row"><dt>Duration</dt><dd id="summaryDuration">—</dd></div>
         <div class="summary-row"><dt>Guests</dt><dd id="summaryGuests">—</dd></div>
         <div class="summary-row"><dt>Where</dt><dd id="summaryWhere">—</dd></div>
       </dl>
@@ -55,6 +54,12 @@
         <button type="button" class="btn" data-calendar-provider="apple">Apple Calendar</button>
         <button type="button" class="btn" data-calendar-provider="outlook">Outlook</button>
       </div>
+    </div>
+
+    <div class="card" id="tooLate" hidden>
+      <span class="badge badge-cancelled">Too late to move online</span>
+      <h2>This reservation is about to start</h2>
+      <p class="muted">A booking can only be moved up to 1 hour 30 minutes before its reserved time. Please call <span data-contact-phone>9632 6039</span> and we&rsquo;ll help you from there.</p>
     </div>
 
     <div class="card" id="actions" hidden>
@@ -80,7 +85,7 @@
       </div>
       <p class="notice" id="slotNotice"></p>
       <button type="button" class="btn btn-primary" id="saveBtn">Save new time</button>
-      <p class="notice">Times are Singapore time and must be at least 3 hours from now. Your guests and contact details stay the same.</p>
+      <p class="notice">Times are Singapore time and must be at least 1 hour 30 minutes from now. Bookings can be moved up to 1 hour 30 minutes before the reserved time. Your guests and contact details stay the same.</p>
     </div>
 
     <div class="error" id="error" role="alert"></div>

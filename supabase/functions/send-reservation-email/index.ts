@@ -1,6 +1,17 @@
 import { GmailDailyLimitError, sendGmailEmail } from "../_shared/gmail.ts";
 import { callSupabaseRpc } from "../_shared/supabase-rpc.ts";
-import { BRANCH_CHANNELS, sendDiscordLog } from "../_shared/discord.ts";
+import { BRANCH_CHANNELS, sendDiscordFailure, sendDiscordLog } from "../_shared/discord.ts";
+import { brandedEmail } from "../_shared/email-template.ts";
+import { environmentChecks } from "../_shared/diagnostics.ts";
+
+const REQUIRED_SETTINGS = [
+  "GMAIL_FROM_EMAIL",
+  "GMAIL_CLIENT_ID",
+  "GMAIL_CLIENT_SECRET",
+  "GMAIL_REFRESH_TOKEN",
+  "SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY",
+];
 
 interface Reservation {
   reference?: string;
@@ -146,24 +157,6 @@ function buildIcs(reservation: Reservation, branch: BranchConfig): string {
   ].join("\r\n") + "\r\n";
 }
 
-function escapeHtml(value: string): string {
-  const entities: Record<string, string> = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  };
-  return value.replace(/[&<>"']/g, character => entities[character]);
-}
-
-function htmlBody(text: string): string {
-  return '<!doctype html><html><body style="margin:0;padding:0;background:#ffffff;">' +
-    '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#111827;white-space:pre-wrap;">' +
-    escapeHtml(text) +
-    "</div></body></html>";
-}
-
 function reservationDetails(reservation: Reservation, branch: BranchConfig): string[] {
   const date = formatDate(requiredText(reservation.reserved_date, "date"));
   const time = requiredText(reservation.reserved_time, "time").slice(0, 5);
@@ -177,14 +170,23 @@ function reservationDetails(reservation: Reservation, branch: BranchConfig): str
   ];
 }
 
-function manageLinks(reservation: Reservation): string[] {
-  if (!reservation.manage_token) return [];
+function manageUrls(reservation: Reservation): { reschedule: string; cancel: string } | null {
+  if (!reservation.manage_token) return null;
   const baseUrl = (Deno.env.get("RESERVATION_SITE_URL") || "https://definitelyandrew.github.io/langnuong-website")
     .replace(/\/+$/, "");
   const token = encodeURIComponent(reservation.manage_token);
+  return {
+    reschedule: `${baseUrl}/reservations/manage/reschedule.html?t=${token}`,
+    cancel: `${baseUrl}/reservations/manage/cancel.html?t=${token}`,
+  };
+}
+
+function manageLinks(reservation: Reservation): string[] {
+  const urls = manageUrls(reservation);
+  if (!urls) return [];
   return [
-    `Reschedule: ${baseUrl}/reservations/manage/reschedule.html?t=${token}`,
-    `Cancel: ${baseUrl}/reservations/manage/cancel.html?t=${token}`,
+    `Reschedule: ${urls.reschedule}`,
+    `Cancel: ${urls.cancel}`,
   ];
 }
 
@@ -208,11 +210,11 @@ async function drainReservationEmailQueue(): Promise<number> {
       if (!finished) throw new Error(`Could not release queued reservation email ${message.id}`);
       if (dailyLimit) break;
       console.error(`Queued reservation email ${message.id} failed:`, error);
-      await sendDiscordLog("reservation-email", "Queued reservation email failed", [
+      await sendDiscordFailure("Queued reservation email failed", [
         { name: "To", value: message.to_email },
         { name: "Subject", value: message.subject },
         { name: "Error", value: error instanceof Error ? error.message : String(error) },
-      ], 0xdc2626);
+      ], { checked: environmentChecks(REQUIRED_SETTINGS), retried: true });
       processed++;
       continue;
     }
@@ -254,6 +256,9 @@ Deno.serve(async (request) => {
       return jsonResponse({ processed: await drainReservationEmailQueue() }, 200);
     } catch (error) {
       console.error("Could not drain reservation email queue:", error);
+      await sendDiscordFailure("Reservation email queue could not be processed", [
+        { name: "Error", value: error instanceof Error ? error.message : String(error) },
+      ], { checked: environmentChecks(REQUIRED_SETTINGS) });
       return jsonResponse({ error: "Reservation email queue processing failed" }, 500);
     }
   }
@@ -282,6 +287,7 @@ Deno.serve(async (request) => {
     const links = manageLinks(reservation);
     let subject: string;
     let text: string;
+    let html: string;
     let attachments: ReservationAttachment[] | undefined;
 
     if (event === "confirmation") {
@@ -314,6 +320,27 @@ Deno.serve(async (request) => {
         content: buildIcs(reservation, branch),
         contentType: "text/calendar",
       }];
+      const urls = manageUrls(reservation);
+      html = brandedEmail({
+        eyebrow: "Reservation confirmed",
+        heading: `Your table at ${branch.name}`,
+        preheader: `Confirmed for ${date} at ${time} — reference ${reference}`,
+        intro: `Hi ${name}, thank you for choosing ${branch.name}. Your reservation is confirmed and we look forward to welcoming you.`,
+        details: [
+          { label: "Reference", value: reference },
+          { label: "Date", value: date },
+          { label: "Time", value: `${time} (Singapore time)` },
+          { label: "Guests", value: String(guests) },
+          { label: "Location", value: branch.address },
+        ],
+        actions: urls
+          ? [
+            { label: "Reschedule booking", url: urls.reschedule },
+            { label: "Cancel booking", url: urls.cancel, secondary: true },
+          ]
+          : [],
+        note: `Your calendar invitation is attached. Reservations can be moved up to 1 hour 30 minutes before the booking time. Need us? Call ${branch.phone}.`,
+      });
     } else if (event === "cancelled") {
       subject = `${branch.name} reservation cancelled — ${requiredText(reservation.reference, "reference")}`;
       text = [
@@ -325,6 +352,25 @@ Deno.serve(async (request) => {
         "",
         `Questions? Call ${branch.phone}.`,
       ].join("\n");
+      const previousDetails = payload.previous?.reserved_date && payload.previous?.reserved_time
+        ? [{
+          label: "Was booked for",
+          value: `${formatDate(payload.previous.reserved_date)} at ${payload.previous.reserved_time.slice(0, 5)}`,
+        }]
+        : [];
+      html = brandedEmail({
+        eyebrow: "Reservation cancelled",
+        heading: "Your reservation has been cancelled",
+        preheader: `Reference ${reservation.reference || "—"} has been cancelled`,
+        intro: `Hello ${name}, your booking at ${branch.name} has been cancelled, so the table is no longer held for you.`,
+        details: [
+          { label: "Reference", value: reservation.reference || "—" },
+          ...previousDetails,
+          { label: "Location", value: branch.address },
+        ],
+        actions: [{ label: `Call ${branch.name}`, url: `tel:+65${branch.phone.replace(/\s+/g, "")}`, secondary: true }],
+        note: "Changed your mind? A new booking is always welcome — we would love to host you another time.",
+      });
     } else {
       const oldDate = payload.previous?.reserved_date;
       const oldTime = payload.previous?.reserved_time;
@@ -348,6 +394,28 @@ Deno.serve(async (request) => {
         content: buildIcs(reservation, branch),
         contentType: "text/calendar",
       }];
+      const urls = manageUrls(reservation);
+      html = brandedEmail({
+        eyebrow: "Reservation moved",
+        heading: "Your new reservation time",
+        preheader: `Moved to ${formatDate(requiredText(reservation.reserved_date, "date"))} at ${requiredText(reservation.reserved_time, "time").slice(0, 5)}`,
+        intro: `Hello ${name}, your booking at ${branch.name} has been moved. Here are the updated details.`,
+        details: [
+          { label: "Reference", value: requiredText(reservation.reference, "reference") },
+          { label: "New date", value: formatDate(requiredText(reservation.reserved_date, "date")) },
+          { label: "New time", value: `${requiredText(reservation.reserved_time, "time").slice(0, 5)} (Singapore time)` },
+          ...(previousText ? [{ label: "Previous time", value: previousText.replace("Previous time: ", "") }] : []),
+          { label: "Guests", value: String(Number(reservation.guests) || "—") },
+          { label: "Location", value: branch.address },
+        ],
+        actions: urls
+          ? [
+            { label: "Reschedule again", url: urls.reschedule },
+            { label: "Cancel booking", url: urls.cancel, secondary: true },
+          ]
+          : [],
+        note: `The updated calendar invitation is attached. Need us? Call ${branch.phone}.`,
+      });
     }
 
     const recipient = requiredText(reservation.email, "email");
@@ -382,7 +450,7 @@ Deno.serve(async (request) => {
     }
 
     try {
-      await sendGmailEmail(recipient, subject, text, attachments, htmlBody(text));
+      await sendGmailEmail(recipient, subject, text, attachments, html);
     } catch (error) {
       if (!(error instanceof GmailDailyLimitError)) throw error;
       await callSupabaseRpc<number>("enqueue_reservation_email", {
@@ -397,12 +465,13 @@ Deno.serve(async (request) => {
     return jsonResponse({ sent: true }, 200);
   } catch (error) {
     console.error("Could not send reservation email:", error);
-    await sendDiscordLog("reservation-email", "Reservation email failed", [
+    await sendDiscordFailure("Reservation email failed", [
       { name: "Reference", value: reservation.reference || "—", inline: true },
       { name: "Event", value: payload.event || "—", inline: true },
+      { name: "Branch", value: branch.name, inline: true },
       { name: "To", value: reservation.email || "—" },
       { name: "Error", value: error instanceof Error ? error.message : String(error) },
-    ], 0xdc2626);
+    ], { checked: environmentChecks(REQUIRED_SETTINGS), retried: true });
     return jsonResponse({ error: "Email delivery failed" }, 500);
   }
 });

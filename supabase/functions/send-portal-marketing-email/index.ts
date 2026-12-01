@@ -1,6 +1,16 @@
 import { GmailDailyLimitError, sendGmailEmail } from "../_shared/gmail.ts";
 import { callSupabaseRpc } from "../_shared/supabase-rpc.ts";
-import { sendDiscordLog } from "../_shared/discord.ts";
+import { sendDiscordFailure, sendDiscordLog } from "../_shared/discord.ts";
+import { brandedEmail } from "../_shared/email-template.ts";
+import { environmentChecks } from "../_shared/diagnostics.ts";
+
+const REQUIRED_SETTINGS = [
+  "GMAIL_FROM_EMAIL",
+  "GMAIL_CLIENT_ID",
+  "GMAIL_CLIENT_SECRET",
+  "GMAIL_REFRESH_TOKEN",
+  "SUPABASE_URL",
+];
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -123,11 +133,24 @@ Deno.serve(async (request) => {
   try {
     // Single message, all opted-in recipients in Bcc so addresses are not exposed to each other.
     const { sendGmailEmails } = await import("../_shared/gmail.ts");
+    const html = brandedEmail({
+      eyebrow: "News from Lang Nuong",
+      heading: subject,
+      preheader: text.slice(0, 140),
+      paragraphs: text.split(/\n{2,}/).map(paragraph => paragraph.trim()).filter(Boolean),
+      headerImage: "https://definitelyandrew.github.io/langnuong-website/assets/hero/spread.jpg",
+      actions: [
+        { label: "Book a table", url: "https://definitelyandrew.github.io/langnuong-website/bbq.html" },
+        { label: "See our brands", url: "https://definitelyandrew.github.io/langnuong-website/index.html", secondary: true },
+      ],
+      footerNote: "You are receiving this because you asked for promotions and news when you booked. Reply to this email to be removed from the list.",
+    });
     await sendGmailEmails([{
       to: fromEmail,
       bcc: recipients,
       subject,
       text,
+      html,
     }]);
     await sendDiscordLog("marketing", "Promotion email sent", [
       { name: "Sent by", value: staffEmail },
@@ -145,13 +168,13 @@ Deno.serve(async (request) => {
       ], 0xf59e0b);
       return jsonResponse({ error: "Daily email limit reached. Please try again after midnight Singapore time." }, 429);
     }
-    console.error("Could not send marketing email:", error);
-    await sendDiscordLog("marketing", "Promotion email failed", [
-      { name: "Sent by", value: staffEmail },
-      { name: "Subject", value: subject, inline: true },
-      { name: "Recipients", value: String(recipients.length), inline: true },
-      { name: "Error", value: error instanceof Error ? error.message : String(error) },
-    ], 0xdc2626);
+          console.error("Could not send marketing email:", error);
+      await sendDiscordFailure("Promotion email failed", [
+        { name: "Sent by", value: staffEmail },
+        { name: "Subject", value: subject, inline: true },
+        { name: "Recipients", value: String(recipients.length), inline: true },
+        { name: "Error", value: error instanceof Error ? error.message : String(error) },
+      ], { checked: environmentChecks(REQUIRED_SETTINGS), retried: true });
     return jsonResponse({ error: "Email delivery failed" }, 500);
   }
 });

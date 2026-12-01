@@ -33,6 +33,10 @@
     .portal-select { padding: 9px 12px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; background: #fff; color: var(--text); }
     .portal-select:focus { outline: 2px solid var(--gold-dark); outline-offset: 1px; border-color: var(--brown); }
     .portal-user { font-size: .88rem; color: var(--muted); }
+    .portal-account { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: -8px 0 26px; }
+    .portal-account[hidden] { display: none; }
+    .portal-account .portal-user { margin: 0; }
+    .portal-account .btn { padding: 8px 16px; font-size: .85rem; }
     .portal-table-wrap { overflow-x: auto; border: 1px solid #e5e0d8; border-radius: 10px; background: #fff; }
     table.portal-table { width: 100%; border-collapse: collapse; font-size: .88rem; min-width: 900px; }
     .portal-table th, .portal-table td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #eee8df; vertical-align: top; }
@@ -106,6 +110,11 @@
       <h1>Staff portal</h1>
       <p class="portal-lead">This page is restricted. A one-time code is sent only to approved staff email addresses.</p>
 
+      <div class="portal-account" id="portalUserBar" hidden>
+        <p class="portal-user" id="portalUser"></p>
+        <button class="btn" id="signOutBtn" type="button">Sign out</button>
+      </div>
+
       <section class="portal-card" id="loginPanel">
         <h2>Sign in</h2>
         <p class="portal-note">Enter your staff email address. We will send a one-time code if the address is approved.</p>
@@ -139,16 +148,14 @@
         <div class="portal-toolbar">
           <div>
             <h2>Reservations</h2>
-            <p class="portal-user" id="portalUser"></p>
           </div>
           <div class="portal-actions" style="align-items:center;">
             <label for="reservationFilter" class="portal-user" style="margin:0;">Show</label>
             <select class="portal-select" id="reservationFilter">
-              <option value="upcoming" selected>Upcoming only</option>
-              <option value="all">All reservations</option>
+              <option value="all" selected>All reservations</option>
+              <option value="upcoming">Upcoming only</option>
             </select>
             <button class="btn" id="refreshBtn" type="button">Refresh reservations</button>
-            <button class="btn" id="signOutBtn" type="button">Sign out</button>
           </div>
         </div>
         <div class="portal-status" id="dashboardStatus" role="status"></div>
@@ -313,10 +320,10 @@
     let shortlinksData = [];
     let reservationsData = [];
     let reservationPage = 1;
-    let reservationSort = { key: 'when', dir: 'asc' };
-    // "upcoming" hides reservations whose date and time have already passed; any
-    // column sort switches back to showing everything.
-    let reservationFilter = 'upcoming';
+    let reservationSort = { key: 'when', dir: 'desc' };
+    // Every reservation is listed by default. "upcoming" narrows it to bookings
+    // that are still ahead and not cancelled.
+    let reservationFilter = 'all';
     const RESERVATIONS_PER_PAGE = 8;
 
     function showPanel(name) {
@@ -381,6 +388,69 @@
       } catch (error) {}
     }
 
+    // Self-healing first: a transport blip is retried once before we report
+    // anything. Whatever still fails goes to the admin Discord channel with a
+    // short self-check so the cause is visible without the staff console.
+    let lastFailureReport = { key: '', at: 0 };
+
+    async function reportFailure(context, error, detail) {
+      const message = error && error.message ? error.message : String(error || 'Unknown error');
+      const key = context + '|' + message;
+      const now = Date.now();
+      if (key === lastFailureReport.key && now - lastFailureReport.at < 60000) return;
+      lastFailureReport = { key, at: now };
+      try {
+        const { data } = await client.auth.getSession();
+        const token = data && data.session ? data.session.access_token : '';
+        await fetch(SUPABASE_URL + '/functions/v1/log-client-event', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token,
+            'apikey': SUPABASE_KEY
+          },
+          body: JSON.stringify({
+            event: 'client-error',
+            page: window.location.pathname,
+            context,
+            message,
+            detail: detail || '',
+            diagnostics: {
+              online: navigator.onLine,
+              signedIn: Boolean(token),
+              viewport: window.innerWidth + 'x' + window.innerHeight,
+              language: navigator.language
+            }
+          }),
+          keepalive: true
+        });
+      } catch (reportError) {
+        /* reporting must never break the portal */
+      }
+    }
+
+    // Supabase hands transport problems back in `error` instead of throwing, so a
+    // single retry after a short pause clears most transient failures.
+    async function rpcWithRetry(name, args) {
+      let result = await client.rpc(name, args);
+      const message = String((result.error && result.error.message) || '');
+      if (result.error && /fetch|network|timeout|502|503|504|load failed/i.test(message)) {
+        await new Promise(resolve => setTimeout(resolve, 700));
+        result = await client.rpc(name, args);
+      }
+      if (result.error) reportFailure(name, result.error);
+      return result;
+    }
+
+    window.addEventListener('error', event => {
+      if ($('dashboardPanel').hidden) return;
+      reportFailure('uncaught-error', event.error || event.message);
+    });
+    window.addEventListener('unhandledrejection', event => {
+      if ($('dashboardPanel').hidden) return;
+      reportFailure('unhandled-rejection', event.reason);
+    });
+
     function shortlinkUrl(slug) {
       return window.location.origin + '/langnuong-website/go/?c=' + encodeURIComponent(slug);
     }
@@ -391,7 +461,7 @@
       $('refreshShortlinksBtn').disabled = true;
       setStatus('shortlinkStatus', 'Loading short links…');
 
-      const { data, error } = await client.rpc('portal_list_shortlinks', { p_limit: 200 });
+      const { data, error } = await rpcWithRetry('portal_list_shortlinks', { p_limit: 200 });
       loadingShortlinks = false;
       $('refreshShortlinksBtn').disabled = false;
 
@@ -558,6 +628,7 @@
         renderStatusComponents();
         renderStatusIncidents();
       } catch (error) {
+        reportFailure('status-admin', error);
         statusComponents = [];
         statusIncidents = [];
         $('statusComponentList').innerHTML = '<li class="portal-empty" style="border:none;">Status page unavailable.</li>';
@@ -582,6 +653,7 @@
       }
 
       $('portalUser').textContent = 'Signed in as ' + (user && user.email ? user.email : 'staff');
+      $('portalUserBar').hidden = false;
       showPanel('dashboardPanel');
       await Promise.all([loadReservations(), loadSubscribers(), loadShortlinks(), loadStatusPage()]);
     }
@@ -599,9 +671,15 @@
       return stamp !== null && stamp < Date.now();
     }
 
+    function reservationIsCancelled(reservation) {
+      return String(reservation.status || '').toLowerCase() === 'cancelled';
+    }
+
     function visibleReservations() {
       if (reservationFilter !== 'upcoming') return reservationsData;
-      return reservationsData.filter(reservation => !reservationHasEnded(reservation));
+      return reservationsData.filter(reservation =>
+        !reservationHasEnded(reservation) && !reservationIsCancelled(reservation)
+      );
     }
 
     function sortReservations() {
@@ -633,11 +711,11 @@
       const rows = $('reservationRows');
       const pager = $('reservationPager');
       const visible = visibleReservations();
-      const hiddenEnded = reservationsData.length - visible.length;
+      const hidden = reservationFilter === 'upcoming' ? reservationsData.length - visible.length : 0;
 
-      $('reservationFilterNote').textContent = hiddenEnded
-        ? hiddenEnded + ' ended reservation' + (hiddenEnded === 1 ? '' : 's') +
-          ' hidden. Click a column heading, or choose “All reservations”, to show them.'
+      $('reservationFilterNote').textContent = hidden
+        ? hidden + ' cancelled or past reservation' + (hidden === 1 ? '' : 's') +
+          ' hidden. Choose “All reservations” to show them.'
         : '';
 
       if (!visible.length) {
@@ -682,7 +760,7 @@
       $('refreshBtn').disabled = true;
       setStatus('dashboardStatus', 'Loading reservations…');
 
-      const { data, error } = await client.rpc('portal_list_reservations', { p_limit: 200 });
+      const { data, error } = await rpcWithRetry('portal_list_reservations', { p_limit: 200 });
       loadingReservations = false;
       $('refreshBtn').disabled = false;
 
@@ -708,7 +786,7 @@
       $('refreshSubscribersBtn').disabled = true;
       setStatus('subscriberStatus', 'Loading opted-in recipients…');
 
-      const { data, error } = await client.rpc('portal_list_marketing_subscribers');
+      const { data, error } = await rpcWithRetry('portal_list_marketing_subscribers');
       loadingSubscribers = false;
       $('refreshSubscribersBtn').disabled = false;
 
@@ -824,6 +902,7 @@
         $('marketingSubject').value = '';
         $('marketingMessage').value = '';
       } catch (error) {
+        reportFailure('marketing-send', error, 'subject: ' + subject.slice(0, 120));
         setStatus('marketingStatus', error && error.message ? error.message : 'Email delivery failed', true);
       } finally {
         $('sendMarketingBtn').disabled = false;
@@ -853,7 +932,7 @@
       $('createShortlinkBtn').disabled = true;
       setStatus('shortlinkCreateStatus', 'Creating short link…');
 
-      const { data, error } = await client.rpc('portal_create_shortlink', {
+      const { data, error } = await rpcWithRetry('portal_create_shortlink', {
         p_destination_url: dest,
         p_slug: slug,
         p_label: label
@@ -904,7 +983,7 @@
       const deleteSlug = target.getAttribute('data-delete-shortlink');
       if (deleteSlug) {
         if (!window.confirm('Delete short link "' + deleteSlug + '"?')) return;
-        const { error } = await client.rpc('portal_delete_shortlink', { p_slug: deleteSlug });
+        const { error } = await rpcWithRetry('portal_delete_shortlink', { p_slug: deleteSlug });
         if (error) {
           setStatus('shortlinkStatus', error.message || 'Could not delete short link.', true);
           return;
@@ -916,6 +995,7 @@
 
     $('signOutBtn').addEventListener('click', async () => {
       await clearSession();
+      $('portalUserBar').hidden = true;
       portalEmail = '';
       subscriberEmails = [];
       shortlinksData = [];
@@ -947,9 +1027,6 @@
           reservationSort.key = key;
           reservationSort.dir = key === 'when' ? 'desc' : 'asc';
         }
-        // Sorting by a column is the way back to every reservation, ended ones included.
-        reservationFilter = 'all';
-        $('reservationFilter').value = 'all';
         reservationPage = 1;
         sortReservations();
         renderReservationsPage();
@@ -957,9 +1034,7 @@
     });
     $('reservationFilter').addEventListener('change', event => {
       reservationFilter = event.target.value === 'all' ? 'all' : 'upcoming';
-      if (reservationFilter === 'upcoming') {
-        reservationSort = { key: 'when', dir: 'asc' };
-      }
+      reservationSort = { key: 'when', dir: reservationFilter === 'all' ? 'desc' : 'asc' };
       reservationPage = 1;
       sortReservations();
       renderReservationsPage();
