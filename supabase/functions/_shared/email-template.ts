@@ -93,8 +93,11 @@ export function brandedEmail(options: BrandedEmailOptions): string {
   const image = options.headerImage
     ? `<img src="${esc(options.headerImage)}" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;" />`
     : "";
+  // The code block renders first inside the card, above the heading and intro, so
+  // the code is the first thing visible in the message (Gmail and other clients
+  // also surface a "copy code" chip when the digits sit near the top of the body).
   const code = options.code
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">` +
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;">` +
       `<tr><td align="center" style="padding:22px 16px;border:2px dashed #d8c9a8;border-radius:12px;background:#fdf9f0;">` +
       `<div style="font:600 11px/1.4 Arial,Helvetica,sans-serif;color:${MUTED};text-transform:uppercase;letter-spacing:.14em;margin-bottom:8px;">Your one-time code</div>` +
       `<div style="font:700 34px/1.1 'Courier New',Courier,monospace;color:${BRAND_RED};letter-spacing:.22em;">${esc(options.code)}</div>` +
@@ -130,10 +133,10 @@ export function brandedEmail(options: BrandedEmailOptions): string {
         ${image ? `<tr><td style="padding:0;line-height:0;">${image}</td></tr>` : ""}
         <tr>
           <td style="padding:30px 28px 8px;">
+            ${code}
             ${eyebrow}
             <h1 style="margin:0 0 14px;font:700 25px/1.25 Georgia,'Times New Roman',serif;color:${BRAND_RED};">${esc(options.heading)}</h1>
             ${options.intro ? `<p style="margin:0 0 20px;font:400 15px/1.65 Arial,Helvetica,sans-serif;color:${TEXT};">${esc(options.intro)}</p>` : ""}
-            ${code}
             ${paragraphs(options.paragraphs)}
             ${detailRows(options.details)}
             ${buttons(options.actions)}

@@ -147,13 +147,13 @@ Deno.serve(async (request) => {
         {
           to: email,
           subject,
-          text: `Your code to confirm this email change is ${token}.${currentEmailLink ? `\n\nOr confirm here: ${currentEmailLink}` : ""}`,
+          text: `${token} is your code to confirm this email change.${currentEmailLink ? `\n\nOr confirm here: ${currentEmailLink}` : ""}`,
           html: changeEmailHtml(token, currentEmailLink),
         },
         {
           to: newEmail,
           subject,
-          text: `Your code to confirm this email change is ${tokenNew}.${newEmailLink ? `\n\nOr confirm here: ${newEmailLink}` : ""}`,
+          text: `${tokenNew} is your code to confirm this email change.${newEmailLink ? `\n\nOr confirm here: ${newEmailLink}` : ""}`,
           html: changeEmailHtml(tokenNew, newEmailLink),
         },
       ]);
@@ -164,8 +164,8 @@ Deno.serve(async (request) => {
       const link = isReservationOtp ? null : verificationLink(hash, action, redirectTo);
       const text = code
         ? isReservationOtp
-          ? `Your Lang Nuong verification code: ${code}.\n\nEnter this code on the verification page to continue. If you did not request it, you can ignore this email.`
-          : `Your Lang Nuong verification code is ${code}.\n\n${instruction}${link ? `\n\nOr continue using this link: ${link}` : ""}\n\nIf you did not request it, you can ignore this email.`
+          ? `${code} is your Lang Nuong verification code.\n\nEnter it on the verification page to continue. If you did not request it, you can ignore this email.`
+          : `${code} is your Lang Nuong verification code.\n\n${instruction}${link ? `\n\nOr continue using this link: ${link}` : ""}\n\nIf you did not request it, you can ignore this email.`
         : `This is a security notification about your Lang Nuong account (${action}). If you did not make this change, please contact us at 9632 6039.`;
       const purpose = isReservationOtp
         ? "Reservation verification"
