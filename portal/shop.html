@@ -25,6 +25,8 @@
     .shop-account { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: -8px 0 24px; }
     .shop-account .shop-user { margin: 0; font-size: .88rem; color: var(--muted); }
     .shop-account .btn { padding: 8px 16px; font-size: .85rem; }
+    .shop-select { padding: 8px 12px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; font-size: .85rem; background: #fff; color: var(--text); }
+    .shop-select:focus { outline: 2px solid var(--gold-dark); outline-offset: 1px; border-color: var(--brown); }
     .shop-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
     .shop-head h2 { font-size: 1.6rem; }
     .shop-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -85,6 +87,7 @@
 
       <div class="shop-account" id="shopUserBar" hidden>
         <p class="shop-user" id="shopUser"></p>
+        <select class="shop-select" id="portalSwitcher" aria-label="Choose portal" hidden></select>
         <button class="btn" id="signOutBtn" type="button">Sign out</button>
         <a class="btn" id="mainPortalLink" href="index.html" hidden>Main portal</a>
       </div>
@@ -191,7 +194,7 @@
     const branch = Object.prototype.hasOwnProperty.call(BRANCHES, shopId) ? BRANCHES[shopId] : null;
 
     let portalEmail = '';
-    let staffBranch = null;
+    let staffPortals = ['main'];
     let reservationsData = [];
     let loading = false;
     let viewMonth = new Date();
@@ -215,6 +218,27 @@
       return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[character]));
+    }
+
+    function portalLabel(id) {
+      if (id === 'main') return 'Main portal';
+      const branchInfo = BRANCHES[id];
+      return (branchInfo ? branchInfo.name : id) + ' portal';
+    }
+
+    // One login can be linked to several portals; show a switcher only then.
+    function renderPortalSwitcher(portals, current) {
+      const select = $('portalSwitcher');
+      const list = Array.from(new Set((portals || []).concat(current && current !== 'main' ? [current] : [])));
+      if (list.length < 2) {
+        select.hidden = true;
+        return;
+      }
+      select.innerHTML = list.map(id =>
+        '<option value="' + escapeHtml(id) + '"' + (id === current || (id === 'main' && current === 'main') ? ' selected' : '') + '>' +
+        escapeHtml(portalLabel(id)) + '</option>'
+      ).join('');
+      select.hidden = false;
     }
 
     function portalRedirectUrl() {
@@ -436,21 +460,27 @@
         return;
       }
 
-      staffBranch = row.branch || null;
-      if (staffBranch && staffBranch !== shopId) {
-        // The email belongs to a different shop: send them to their own page.
+      staffPortals = Array.isArray(row.portals)
+        ? row.portals
+        : (row.branch ? [row.branch] : ['main']);
+      const hasMain = staffPortals.includes('main');
+
+      // Shop-only staff may not open another shop's page.
+      if (!hasMain && !staffPortals.includes(shopId)) {
         await client.auth.signOut({ scope: 'local' }).catch(() => {});
-        const other = BRANCHES[staffBranch];
+        const firstShop = staffPortals.find(portal => portal !== 'main');
         showPanel('deniedPanel');
-        $('deniedNote').innerHTML = 'This email is assigned to ' +
-          escapeHtml(other ? other.name : staffBranch) +
-          '. <a href="shop.html?shop=' + encodeURIComponent(staffBranch) + '">Open that shop portal</a>.';
+        $('deniedNote').innerHTML = firstShop
+          ? 'This email is not linked to this shop. <a href="shop.html?shop=' +
+            encodeURIComponent(firstShop) + '">Open your shop portal</a>.'
+          : 'This email is not linked to a shop portal. Contact the restaurant owner if you need access.';
         return;
       }
 
       $('shopUser').textContent = 'Signed in as ' + (user && user.email ? user.email : 'staff');
       $('shopUserBar').hidden = false;
-      if (!staffBranch) $('mainPortalLink').hidden = false;
+      $('mainPortalLink').hidden = !hasMain;
+      renderPortalSwitcher(staffPortals, shopId);
       showPanel('dashboardPanel');
       await loadReservations();
     }
@@ -534,9 +564,15 @@
       showPanel('loginPanel');
     });
 
+    $('portalSwitcher').addEventListener('change', event => {
+      const value = event.target.value;
+      window.location.href = value === 'main' ? 'index.html' : 'shop.html?shop=' + encodeURIComponent(value);
+    });
+
     $('signOutBtn').addEventListener('click', async () => {
       await client.auth.signOut({ scope: 'local' }).catch(() => {});
       $('shopUserBar').hidden = true;
+      $('portalSwitcher').hidden = true;
       portalEmail = '';
       reservationsData = [];
       hasLoaded = false;

@@ -112,11 +112,12 @@ hours on the table itself, so every booking and reschedule must start inside
 opening hours and more than one hour before closing (last slot 04:30 for the
 15:00–06:00 BBQ, 20:30 for the 10:00–22:00 shops).
 For the staff portal, also run `supabase/portal-access.sql` and add the approved
-staff addresses to `public.portal_allowed_emails`. That file also adds the
-`branch` column: leave it null for the main portal (all shops and the admin
-tools), or set it to `exclusive1`, `langnuong1980s` or `bodevegetarian` to give
-that email only that shop's portal at `/portal/shop.html?shop=<branch>`. The main
-portal sends shop-limited staff to their own page after sign-in.
+staff addresses to `public.portal_allowed_emails`. That file also creates
+`public.portal_allowed_portals`, which links an email to one or more portals:
+`main` (all shops and the admin tools), or `exclusive1`, `langnuong1980s` and
+`bodevegetarian` for a shop page at `/portal/shop.html?shop=<branch>`. An email
+with several grants gets a dropdown in the portal header to switch between them;
+an email without `main` starts on its first shop page after sign-in.
 Re-run `reservation-emails.sql` when updating an existing project. It also
 removes the old SMTP/duplicate guest-email triggers, creates the shared daily
 quota and reservation email queue, and schedules its worker.

@@ -112,6 +112,7 @@
 
       <div class="portal-account" id="portalUserBar" hidden>
         <p class="portal-user" id="portalUser"></p>
+        <select class="portal-select" id="portalSwitcher" aria-label="Choose portal" hidden></select>
         <button class="btn" id="signOutBtn" type="button">Sign out</button>
       </div>
 
@@ -328,6 +329,25 @@
 
     function showPanel(name) {
       PANELS.forEach(panel => { $(panel).hidden = panel !== name; });
+    }
+
+    function portalLabel(id) {
+      return id === 'main' ? 'Main portal' : ((BRANCH_LABELS[id] || id) + ' portal');
+    }
+
+    // One login can be linked to several portals; show a switcher only then.
+    function renderPortalSwitcher(portals, current) {
+      const select = $('portalSwitcher');
+      const list = Array.from(new Set(portals || []));
+      if (list.length < 2) {
+        select.hidden = true;
+        return;
+      }
+      select.innerHTML = list.map(id =>
+        '<option value="' + escapeHtml(id) + '"' + (id === current ? ' selected' : '') + '>' +
+        escapeHtml(portalLabel(id)) + '</option>'
+      ).join('');
+      select.hidden = false;
     }
 
     function setStatus(id, message, isError) {
@@ -652,17 +672,27 @@
         return;
       }
 
-      // Staff tied to one shop get that shop's calendar portal instead of the
-      // main one. If the branch access SQL has not been run yet, fall through to
-      // the main portal so sign-in still works.
+      // An email can be linked to several portals. Staff without the main one
+      // start on their first shop page; everyone else stays here and can switch
+      // with the dropdown. If the SQL has not been run yet, this is the old
+      // single-branch shape (or no branch at all) and the main portal is used.
       const access = await client.rpc('portal_staff_access');
-      if (!access.error && Array.isArray(access.data) && access.data[0] && access.data[0].branch) {
-        window.location.replace('shop.html?shop=' + encodeURIComponent(access.data[0].branch));
-        return;
+      let portals = ['main'];
+      if (!access.error && Array.isArray(access.data) && access.data[0]) {
+        const row = access.data[0];
+        portals = Array.isArray(row.portals) ? row.portals : (row.branch ? [row.branch] : ['main']);
+      }
+      if (!portals.includes('main')) {
+        const firstShop = portals.find(portal => portal !== 'main');
+        if (firstShop) {
+          window.location.replace('shop.html?shop=' + encodeURIComponent(firstShop));
+          return;
+        }
       }
 
       $('portalUser').textContent = 'Signed in as ' + (user && user.email ? user.email : 'staff');
       $('portalUserBar').hidden = false;
+      renderPortalSwitcher(portals, 'main');
       showPanel('dashboardPanel');
       await Promise.all([loadReservations(), loadSubscribers(), loadShortlinks(), loadStatusPage()]);
     }
@@ -1002,9 +1032,16 @@
       }
     });
 
+    $('portalSwitcher').addEventListener('change', event => {
+      if (event.target.value !== 'main') {
+        window.location.href = 'shop.html?shop=' + encodeURIComponent(event.target.value);
+      }
+    });
+
     $('signOutBtn').addEventListener('click', async () => {
       await clearSession();
       $('portalUserBar').hidden = true;
+      $('portalSwitcher').hidden = true;
       portalEmail = '';
       subscriberEmails = [];
       shortlinksData = [];

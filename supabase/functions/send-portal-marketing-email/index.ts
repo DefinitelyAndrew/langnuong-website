@@ -80,7 +80,9 @@ Deno.serve(async (request) => {
     const staffBranch = await callSupabaseRpc<string | null>("portal_email_branch", {
       p_email: staffEmail,
     });
-    if (staffBranch) return jsonResponse({ error: "Not authorized for the main portal" }, 403);
+    if (staffBranch && staffBranch !== "main") {
+      return jsonResponse({ error: "Not authorized for the main portal" }, 403);
+    }
   } catch (error) {
     // Older projects without portal_email_branch keep the previous behaviour.
     console.warn("Branch check unavailable:", error);
