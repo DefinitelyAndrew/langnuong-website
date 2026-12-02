@@ -89,7 +89,6 @@
         <p class="shop-user" id="shopUser"></p>
         <select class="shop-select" id="portalSwitcher" aria-label="Choose portal" hidden></select>
         <button class="btn" id="signOutBtn" type="button">Sign out</button>
-        <a class="btn" id="mainPortalLink" href="index.html" hidden>Main portal</a>
       </div>
 
       <section class="shop-card" id="deniedPanel" hidden>
@@ -453,7 +452,6 @@
 
       $('shopUser').textContent = 'Signed in as ' + (user && user.email ? user.email : 'staff');
       $('shopUserBar').hidden = false;
-      $('mainPortalLink').hidden = !hasMain;
       renderPortalSwitcher(staffPortals, shopId);
       showPanel('dashboardPanel');
       await loadReservations();
