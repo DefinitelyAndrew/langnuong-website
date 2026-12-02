@@ -117,7 +117,9 @@ staff addresses to `public.portal_allowed_emails`. That file also creates
 `main` (all shops and the admin tools), or `exclusive1`, `langnuong1980s` and
 `bodevegetarian` for a shop page at `/portal/shop.html?shop=<branch>`. An email
 with several grants gets a dropdown in the portal header to switch between them;
-an email without `main` starts on its first shop page after sign-in.
+an email without `main` starts on its first shop page after sign-in. There is a
+single sign-in page (`/portal/`): opening a shop page while signed out sends the
+visitor there and back to that shop once they sign in.
 Re-run `reservation-emails.sql` when updating an existing project. It also
 removes the old SMTP/duplicate guest-email triggers, creates the shared daily
 quota and reservation email queue, and schedules its worker.

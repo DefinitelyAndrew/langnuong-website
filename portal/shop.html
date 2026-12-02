@@ -92,29 +92,6 @@
         <a class="btn" id="mainPortalLink" href="index.html" hidden>Main portal</a>
       </div>
 
-      <section class="shop-card" id="loginPanel">
-        <h2>Sign in</h2>
-        <p class="shop-note">Enter your staff email address. We will send a one-time code if the address is approved.</p>
-        <form class="shop-form" id="emailForm">
-          <label for="portalEmail">Email address</label>
-          <input id="portalEmail" type="email" autocomplete="email" required>
-          <button class="btn btn-primary" type="submit" id="sendCodeBtn">Send code</button>
-        </form>
-        <div class="shop-status" id="loginStatus" role="status"></div>
-      </section>
-
-      <section class="shop-card" id="verifyPanel" hidden>
-        <h2>Enter your code</h2>
-        <p class="shop-note" id="verifyNote">We sent a one-time code to your email.</p>
-        <form class="shop-form" id="codeForm">
-          <label for="portalCode">One-time code</label>
-          <input id="portalCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000" required>
-          <button class="btn btn-primary" type="submit" id="verifyBtn">Verify</button>
-        </form>
-        <div class="shop-status" id="verifyStatus" role="status"></div>
-        <button class="shop-back" id="backToEmail" type="button">Use a different email</button>
-      </section>
-
       <section class="shop-card" id="deniedPanel" hidden>
         <h2>Access denied</h2>
         <p class="shop-note" id="deniedNote">This email is not approved for this shop portal. Contact the restaurant owner if you need access.</p>
@@ -184,7 +161,9 @@
     const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     const BRANCHES = window.RESERVATION_BRANCHES || {};
     const $ = id => document.getElementById(id);
-    const PANELS = ['loginPanel', 'verifyPanel', 'deniedPanel', 'dashboardPanel'];
+    // There is one sign-in page (portal/index.html); this page only ever shows
+    // the shop's dashboard or an access message.
+    const PANELS = ['deniedPanel', 'dashboardPanel'];
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const DAYS_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -193,13 +172,11 @@
     const shopId = params.get('shop') || '';
     const branch = Object.prototype.hasOwnProperty.call(BRANCHES, shopId) ? BRANCHES[shopId] : null;
 
-    let portalEmail = '';
     let staffPortals = ['main'];
     let reservationsData = [];
     let loading = false;
     let viewMonth = new Date();
     let selectedDay = '';
-    let hasLoaded = false;
 
     viewMonth.setDate(1);
 
@@ -239,11 +216,6 @@
         escapeHtml(portalLabel(id)) + '</option>'
       ).join('');
       select.hidden = false;
-    }
-
-    function portalRedirectUrl() {
-      const path = window.location.pathname.replace(/index\.html$/, '');
-      return window.location.origin + path + '?shop=' + encodeURIComponent(shopId) + '&shop-otp=1';
     }
 
     function isoDate(date) {
@@ -435,7 +407,6 @@
 
       setStatus('dashboardStatus', '');
       reservationsData = Array.isArray(data) ? data : [];
-      hasLoaded = true;
       if (!selectedDay) selectedDay = isoDate(new Date());
       renderCalendar();
       renderDayList();
@@ -497,71 +468,14 @@
       document.title = branch.name + ' | Staff Portal';
       $('shopTitle').textContent = branch.name;
       $('shopHeading').textContent = branch.name + ' reservations';
-      $('shopLead').textContent = 'Calendar and reservations for ' + branch.name + '. Sign in with this shop\'s approved staff email.';
+      $('shopLead').textContent = 'Calendar and reservations for ' + branch.name + '.';
       $('shopDetails').textContent = branch.address + ' · Open ' + branch.openTime + ' – ' + branch.closeTime + ' daily';
       return true;
     }
 
-    $('emailForm').addEventListener('submit', async event => {
-      event.preventDefault();
-      const email = $('portalEmail').value.trim().toLowerCase();
-      if (!email) return;
-
-      $('sendCodeBtn').disabled = true;
-      setStatus('loginStatus', 'Sending code…');
-
-      const { error } = await client.auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: true, emailRedirectTo: portalRedirectUrl() }
-      });
-
-      $('sendCodeBtn').disabled = false;
-
-      if (error) {
-        setStatus('loginStatus', 'We could not send a code to that address. Portal access is limited to approved staff emails.', true);
-        return;
-      }
-
-      portalEmail = email;
-      $('verifyNote').textContent = 'We sent a one-time code to ' + email + '.';
-      $('portalCode').value = '';
-      setStatus('loginStatus', '');
-      setStatus('verifyStatus', '');
-      showPanel('verifyPanel');
-      $('portalCode').focus();
-    });
-
-    $('codeForm').addEventListener('submit', async event => {
-      event.preventDefault();
-      const token = $('portalCode').value.replace(/\D/g, '');
-      if (token.length < 6) {
-        setStatus('verifyStatus', 'Enter the code from the email.', true);
-        return;
-      }
-
-      $('verifyBtn').disabled = true;
-      setStatus('verifyStatus', 'Verifying…');
-
-      const { data, error } = await client.auth.verifyOtp({ email: portalEmail, token, type: 'email' });
-      $('verifyBtn').disabled = false;
-
-      if (error) {
-        setStatus('verifyStatus', error.message || 'That code is not valid. Please try again.', true);
-        return;
-      }
-
-      setStatus('verifyStatus', '');
-      await enterPortal((data && data.user) || (data && data.session && data.session.user));
-    });
-
-    $('backToEmail').addEventListener('click', () => {
-      setStatus('loginStatus', '');
-      showPanel('loginPanel');
-    });
-
     $('deniedSignOut').addEventListener('click', async () => {
       await client.auth.signOut({ scope: 'local' }).catch(() => {});
-      showPanel('loginPanel');
+      window.location.replace('index.html?shop=' + encodeURIComponent(shopId));
     });
 
     $('portalSwitcher').addEventListener('change', event => {
@@ -571,12 +485,7 @@
 
     $('signOutBtn').addEventListener('click', async () => {
       await client.auth.signOut({ scope: 'local' }).catch(() => {});
-      $('shopUserBar').hidden = true;
-      $('portalSwitcher').hidden = true;
-      portalEmail = '';
-      reservationsData = [];
-      hasLoaded = false;
-      showPanel('loginPanel');
+      window.location.replace('index.html');
     });
 
     $('refreshBtn').addEventListener('click', loadReservations);
@@ -595,15 +504,12 @@
       const { data } = await client.auth.getSession();
       if (data.session && data.session.user) {
         await enterPortal(data.session.user);
-      } else {
-        showPanel('loginPanel');
+        return;
       }
 
-      if (params.has('shop-otp')) {
-        params.delete('shop-otp');
-        const query = params.toString();
-        window.history.replaceState({}, '', window.location.pathname + (query ? '?' + query : ''));
-      }
+      // One sign-in page: send signed-out visitors to the main portal, which
+      // brings them back to this shop after they sign in.
+      window.location.replace('index.html?shop=' + encodeURIComponent(shopId));
     })();
   </script>
   <script src="../status.js" defer></script>

@@ -365,7 +365,12 @@
 
     function portalRedirectUrl() {
       const path = window.location.pathname.replace(/index\.html$/, '');
-      return window.location.origin + path + '?portal-otp=1';
+      const url = new URL(window.location.origin + path);
+      url.searchParams.set('portal-otp', '1');
+      // Keep the shop the visitor wants so they land there after signing in.
+      const shop = new URLSearchParams(window.location.search).get('shop');
+      if (shop) url.searchParams.set('shop', shop);
+      return url.toString();
     }
 
     function formatDate(value) {
@@ -681,6 +686,13 @@
       if (!access.error && Array.isArray(access.data) && access.data[0]) {
         const row = access.data[0];
         portals = Array.isArray(row.portals) ? row.portals : (row.branch ? [row.branch] : ['main']);
+      }
+      // Everyone signs in here, then lands on the shop page they asked for (or
+      // their first shop if they do not have the main portal).
+      const wantedShop = new URLSearchParams(window.location.search).get('shop') || '';
+      if (wantedShop && (portals.includes('main') || portals.includes(wantedShop))) {
+        window.location.replace('shop.html?shop=' + encodeURIComponent(wantedShop));
+        return;
       }
       if (!portals.includes('main')) {
         const firstShop = portals.find(portal => portal !== 'main');
@@ -1190,8 +1202,13 @@
       } else {
         showPanel('loginPanel');
       }
-      if (new URLSearchParams(window.location.search).has('portal-otp')) {
-        window.history.replaceState({}, '', window.location.pathname);
+      // Drop the OTP marker but keep ?shop= so the sign-in flow can still return
+      // the visitor to the shop page they came from.
+      const query = new URLSearchParams(window.location.search);
+      if (query.has('portal-otp')) {
+        query.delete('portal-otp');
+        const rest = query.toString();
+        window.history.replaceState({}, '', window.location.pathname + (rest ? '?' + rest : ''));
       }
     })();
   </script>
