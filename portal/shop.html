@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Restricted shop portal for Lang Nuong Vietnam reservations.">
+  <title>Shop Portal | Lang Nuong Vietnam</title>
+  <link rel="stylesheet" href="../style.css?v=20260915-27">
+  <style>
+    .shop-page { max-width: 1120px; margin: 0 auto; padding: 48px 24px 72px; }
+    .shop-page h1 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.15; margin-bottom: 6px; }
+    .shop-lead { color: var(--muted); margin-bottom: 26px; max-width: 680px; }
+    .shop-card { background: #fff; border: 1px solid #e5e0d8; border-radius: 10px; padding: 28px; box-shadow: 0 10px 30px rgba(73,34,0,.06); max-width: 520px; }
+    .shop-card h2 { font-size: 1.35rem; margin-bottom: 6px; }
+    .shop-note { color: var(--muted); font-size: .9rem; margin-bottom: 18px; }
+    .shop-form { display: flex; flex-direction: column; gap: 10px; }
+    .shop-form label { font-weight: 600; font-size: .9rem; }
+    .shop-form input { padding: 12px 14px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; background: #fff; color: var(--text); }
+    .shop-form input:focus { outline: 2px solid var(--gold-dark); outline-offset: 1px; border-color: var(--brown); }
+    .shop-form .btn { margin-top: 6px; }
+    .shop-status { margin-top: 14px; font-size: .9rem; color: var(--brown); min-height: 1.4em; }
+    .shop-status.error { color: #a32020; }
+    .shop-back { margin-top: 12px; background: none; border: none; padding: 0; font: inherit; font-size: .88rem; color: var(--brown); text-decoration: underline; cursor: pointer; }
+    .shop-account { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: -8px 0 24px; }
+    .shop-account .shop-user { margin: 0; font-size: .88rem; color: var(--muted); }
+    .shop-account .btn { padding: 8px 16px; font-size: .85rem; }
+    .shop-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+    .shop-head h2 { font-size: 1.6rem; }
+    .shop-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .shop-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+    @media (min-width: 900px) { .shop-grid { grid-template-columns: 1.1fr 1fr; align-items: start; } }
+    .shop-panel { background: #fff; border: 1px solid #e5e0d8; border-radius: 10px; padding: 20px; box-shadow: 0 10px 30px rgba(73,34,0,.04); }
+    .shop-panel h3 { font-size: 1.05rem; margin-bottom: 12px; }
+    .shop-cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .shop-cal-nav strong { font-size: 1rem; }
+    .shop-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .shop-cal-dow { text-align: center; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: #6b5a45; padding-bottom: 4px; }
+    .shop-day { position: relative; border: 1px solid #eee8df; background: #fff; border-radius: 6px; min-height: 46px; padding: 6px 6px 14px; font: inherit; font-size: .88rem; color: var(--text); cursor: pointer; text-align: left; }
+    .shop-day:hover { border-color: var(--brown); }
+    .shop-day.empty { border: none; background: none; cursor: default; }
+    .shop-day.today { border-color: var(--gold-dark); }
+    .shop-day.selected { background: #3a2010; border-color: #3a2010; color: #fff; }
+    .shop-day .shop-day-count { position: absolute; right: 5px; bottom: 4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--gold-dark); color: #fff; font-size: .66rem; line-height: 17px; text-align: center; }
+    .shop-day.selected .shop-day-count { background: #fff; color: #3a2010; }
+    .shop-day-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow: auto; }
+    .shop-day-list li { border: 1px solid #eee8df; border-radius: 8px; padding: 10px 12px; font-size: .88rem; }
+    .shop-slot-time { font-weight: 700; }
+    .shop-day-list small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+    .status-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .7rem; font-weight: 600; text-transform: capitalize; }
+    .status-confirmed { background: #e4f4e8; color: #1b6b32; }
+    .status-pending { background: #fdf3d6; color: #7a5a00; }
+    .status-cancelled { background: #fbe4e4; color: #9c2626; }
+    .shop-table-wrap { overflow-x: auto; border: 1px solid #e5e0d8; border-radius: 10px; background: #fff; margin-top: 12px; }
+    table.shop-table { width: 100%; border-collapse: collapse; font-size: .86rem; min-width: 780px; }
+    .shop-table th, .shop-table td { text-align: left; padding: 11px 13px; border-bottom: 1px solid #eee8df; vertical-align: top; }
+    .shop-table th { background: #faf6ef; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: #6b5a45; white-space: nowrap; }
+    .shop-table tr:last-child td { border-bottom: none; }
+    .shop-table td small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; }
+    .shop-empty { padding: 22px; text-align: center; color: var(--muted); font-size: .9rem; }
+    @media (max-width: 720px) { .shop-day { min-height: 40px; font-size: .8rem; } }
+  </style>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="../favicon-512.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a href="../index.html" class="nav-logo" aria-label="Làng Nướng Vietnam home">
+        <img src="https://langnuonggroup.com/wp-content/uploads/2024/07/LNGROUP.png" alt="Làng Nướng Vietnam">
+      </a>
+      <nav class="nav-menu">
+        <a href="../index.html">Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section-full section-light vietnamese-pattern">
+    <div class="shop-page">
+      <span class="hero-eyebrow">Staff access</span>
+      <h1 id="shopTitle">Shop portal</h1>
+      <p class="shop-lead" id="shopLead">Sign in with your shop's approved staff email to see its calendar and reservations.</p>
+
+      <div class="shop-account" id="shopUserBar" hidden>
+        <p class="shop-user" id="shopUser"></p>
+        <button class="btn" id="signOutBtn" type="button">Sign out</button>
+        <a class="btn" id="mainPortalLink" href="index.html" hidden>Main portal</a>
+      </div>
+
+      <section class="shop-card" id="loginPanel">
+        <h2>Sign in</h2>
+        <p class="shop-note">Enter your staff email address. We will send a one-time code if the address is approved.</p>
+        <form class="shop-form" id="emailForm">
+          <label for="portalEmail">Email address</label>
+          <input id="portalEmail" type="email" autocomplete="email" required>
+          <button class="btn btn-primary" type="submit" id="sendCodeBtn">Send code</button>
+        </form>
+        <div class="shop-status" id="loginStatus" role="status"></div>
+      </section>
+
+      <section class="shop-card" id="verifyPanel" hidden>
+        <h2>Enter your code</h2>
+        <p class="shop-note" id="verifyNote">We sent a one-time code to your email.</p>
+        <form class="shop-form" id="codeForm">
+          <label for="portalCode">One-time code</label>
+          <input id="portalCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000" required>
+          <button class="btn btn-primary" type="submit" id="verifyBtn">Verify</button>
+        </form>
+        <div class="shop-status" id="verifyStatus" role="status"></div>
+        <button class="shop-back" id="backToEmail" type="button">Use a different email</button>
+      </section>
+
+      <section class="shop-card" id="deniedPanel" hidden>
+        <h2>Access denied</h2>
+        <p class="shop-note" id="deniedNote">This email is not approved for this shop portal. Contact the restaurant owner if you need access.</p>
+        <button class="btn btn-primary" id="deniedSignOut" type="button">Sign out</button>
+      </section>
+
+      <section id="dashboardPanel" hidden>
+        <div class="shop-head">
+          <div>
+            <h2 id="shopHeading">Reservations</h2>
+            <p class="shop-note" id="shopDetails" style="margin:0;"></p>
+          </div>
+          <div class="shop-actions">
+            <button class="btn" id="refreshBtn" type="button">Refresh</button>
+          </div>
+        </div>
+        <div class="shop-status" id="dashboardStatus" role="status"></div>
+
+        <div class="shop-grid">
+          <div class="shop-panel">
+            <div class="shop-cal-nav">
+              <button class="btn" id="prevMonth" type="button" aria-label="Previous month">‹</button>
+              <strong id="monthLabel"></strong>
+              <button class="btn" id="nextMonth" type="button" aria-label="Next month">›</button>
+            </div>
+            <div class="shop-cal-grid" id="calendarGrid" role="grid" aria-label="Reservation calendar"></div>
+            <p class="shop-note" style="margin:10px 0 0;">Numbers show the bookings on each day. Pick a day to see who is coming.</p>
+          </div>
+
+          <div class="shop-panel">
+            <h3 id="dayHeading">Bookings</h3>
+            <ul class="shop-day-list" id="dayList"></ul>
+          </div>
+        </div>
+
+        <div class="shop-panel" style="margin-top:20px;">
+          <h3>Next reservations</h3>
+          <div class="shop-table-wrap">
+            <table class="shop-table">
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Guest</th>
+                  <th>Contact</th>
+                  <th>Guests</th>
+                  <th>Status</th>
+                  <th>Reference</th>
+                </tr>
+              </thead>
+              <tbody id="upcomingRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-bottom">© Lang Nuong Vietnam | All Rights Reserved · <a href="../privacy.html">Privacy Policy</a> · <a href="../terms.html">Terms and Conditions</a></div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
+  <script src="../reservations/branches.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://egggnxmzxbqdsqqlnvig.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_jostM0x7NIGiLikFjVHLwA_I_x0IpS8';
+    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const BRANCHES = window.RESERVATION_BRANCHES || {};
+    const $ = id => document.getElementById(id);
+    const PANELS = ['loginPanel', 'verifyPanel', 'deniedPanel', 'dashboardPanel'];
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const DAYS_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    const params = new URLSearchParams(window.location.search);
+    const shopId = params.get('shop') || '';
+    const branch = Object.prototype.hasOwnProperty.call(BRANCHES, shopId) ? BRANCHES[shopId] : null;
+
+    let portalEmail = '';
+    let staffBranch = null;
+    let reservationsData = [];
+    let loading = false;
+    let viewMonth = new Date();
+    let selectedDay = '';
+    let hasLoaded = false;
+
+    viewMonth.setDate(1);
+
+    function showPanel(name) {
+      PANELS.forEach(panel => { $(panel).hidden = panel !== name; });
+    }
+
+    function setStatus(id, message, isError) {
+      const element = $(id);
+      if (!element) return;
+      element.textContent = message || '';
+      element.classList.toggle('error', Boolean(isError));
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[character]));
+    }
+
+    function portalRedirectUrl() {
+      const path = window.location.pathname.replace(/index\.html$/, '');
+      return window.location.origin + path + '?shop=' + encodeURIComponent(shopId) + '&shop-otp=1';
+    }
+
+    function isoDate(date) {
+      return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    }
+
+    function parseIsoDate(value) {
+      const parts = String(value || '').split('-').map(Number);
+      if (parts.length !== 3 || parts.some(part => !Number.isFinite(part))) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function longDate(value) {
+      const date = parseIsoDate(value);
+      if (!date) return String(value || '');
+      return new Intl.DateTimeFormat('en-SG', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      }).format(date);
+    }
+
+    function shortDate(value) {
+      const date = parseIsoDate(value);
+      if (!date) return String(value || '');
+      return new Intl.DateTimeFormat('en-SG', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+      }).format(date);
+    }
+
+    function timeText(value) {
+      return String(value || '').slice(0, 5);
+    }
+
+    function reservationTimestamp(reservation) {
+      const date = String(reservation.reserved_date || '');
+      const time = timeText(reservation.reserved_time) || '00:00';
+      const stamp = Date.parse(date + 'T' + time + ':00+08:00');
+      return isNaN(stamp) ? null : stamp;
+    }
+
+    function isCancelled(reservation) {
+      return String(reservation.status || '').toLowerCase() === 'cancelled';
+    }
+
+    function branchRows() {
+      return reservationsData.filter(row => String(row.branch || '') === shopId);
+    }
+
+    function dayRows(dateValue) {
+      return branchRows()
+        .filter(row => String(row.reserved_date || '') === dateValue)
+        .sort((a, b) => String(a.reserved_time).localeCompare(String(b.reserved_time)));
+    }
+
+    function renderCalendar() {
+      const grid = $('calendarGrid');
+      $('monthLabel').textContent = MONTHS[viewMonth.getMonth()] + ' ' + viewMonth.getFullYear();
+      grid.innerHTML = '';
+
+      DAYS_SHORT.forEach(day => {
+        const head = document.createElement('div');
+        head.className = 'shop-cal-dow';
+        head.textContent = day;
+        grid.appendChild(head);
+      });
+
+      const first = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
+      const lastDay = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0).getDate();
+      const lead = (first.getDay() + 6) % 7;
+      for (let i = 0; i < lead; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'shop-day empty';
+        empty.setAttribute('aria-hidden', 'true');
+        grid.appendChild(empty);
+      }
+
+      const today = isoDate(new Date());
+      const counts = {};
+      branchRows().forEach(row => {
+        if (isCancelled(row)) return;
+        const key = String(row.reserved_date || '');
+        counts[key] = (counts[key] || 0) + 1;
+      });
+
+      for (let day = 1; day <= lastDay; day++) {
+        const date = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), day);
+        const key = isoDate(date);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'shop-day';
+        if (key === today) button.classList.add('today');
+        if (key === selectedDay) button.classList.add('selected');
+        button.setAttribute('aria-label', longDate(key) + ', ' + (counts[key] || 0) + ' bookings');
+        button.innerHTML = '<span>' + day + '</span>' +
+          (counts[key] ? '<span class="shop-day-count">' + counts[key] + '</span>' : '');
+        button.addEventListener('click', () => {
+          selectedDay = key;
+          renderCalendar();
+          renderDayList();
+        });
+        grid.appendChild(button);
+      }
+
+      $('prevMonth').disabled = false;
+      $('nextMonth').disabled = false;
+    }
+
+    function renderDayList() {
+      const list = $('dayList');
+      if (!selectedDay) {
+        $('dayHeading').textContent = 'Bookings';
+        list.innerHTML = '<li class="shop-empty">Pick a day on the calendar.</li>';
+        return;
+      }
+
+      $('dayHeading').textContent = longDate(selectedDay);
+      const rows = dayRows(selectedDay);
+      if (!rows.length) {
+        list.innerHTML = '<li class="shop-empty">No reservations on this day.</li>';
+        return;
+      }
+
+      list.innerHTML = rows.map(row => {
+        const status = String(row.status || '');
+        const notes = row.notes ? '<small>Note: ' + escapeHtml(row.notes) + '</small>' : '';
+        return '<li>' +
+          '<span class="shop-slot-time">' + escapeHtml(timeText(row.reserved_time)) + '</span> · ' +
+          escapeHtml(row.guest_name) + ' · ' + escapeHtml(row.guests) +
+          (Number(row.guests) === 1 ? ' guest' : ' guests') + ' ' +
+          '<span class="status-pill status-' + escapeHtml(status) + '">' + escapeHtml(status) + '</span>' +
+          '<small>' + escapeHtml(row.phone) + ' · ' + escapeHtml(row.email) + '</small>' +
+          '<small>Reference ' + escapeHtml(row.reference) + '</small>' +
+          notes +
+          '</li>';
+      }).join('');
+    }
+
+    function renderUpcoming() {
+      const rows = branchRows()
+        .filter(row => !isCancelled(row))
+        .filter(row => {
+          const stamp = reservationTimestamp(row);
+          return stamp !== null && stamp >= Date.now() - 2 * 3600000;
+        })
+        .sort((a, b) => String(a.reserved_date + 'T' + timeText(a.reserved_time))
+          .localeCompare(String(b.reserved_date + 'T' + timeText(b.reserved_time))))
+        .slice(0, 12);
+
+      if (!rows.length) {
+        $('upcomingRows').innerHTML = '<tr><td colspan="6" class="shop-empty">No upcoming reservations.</td></tr>';
+        return;
+      }
+
+      $('upcomingRows').innerHTML = rows.map(row => {
+        const status = String(row.status || '');
+        const notes = row.notes ? '<small>' + escapeHtml(row.notes) + '</small>' : '';
+        return '<tr>' +
+          '<td>' + escapeHtml(shortDate(row.reserved_date)) + '<small>' + escapeHtml(timeText(row.reserved_time)) + '</small></td>' +
+          '<td>' + escapeHtml(row.guest_name) + notes + '</td>' +
+          '<td>' + escapeHtml(row.email) + '<small>' + escapeHtml(row.phone) + '</small></td>' +
+          '<td>' + escapeHtml(row.guests) + '</td>' +
+          '<td><span class="status-pill status-' + escapeHtml(status) + '">' + escapeHtml(status) + '</span></td>' +
+          '<td><small>' + escapeHtml(row.reference) + '</small></td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    async function loadReservations() {
+      if (loading) return;
+      loading = true;
+      $('refreshBtn').disabled = true;
+      setStatus('dashboardStatus', 'Loading reservations…');
+
+      const { data, error } = await client.rpc('portal_list_reservations', {
+        p_limit: 500,
+        p_branch: shopId
+      });
+
+      loading = false;
+      $('refreshBtn').disabled = false;
+
+      if (error) {
+        reservationsData = [];
+        setStatus('dashboardStatus', 'Could not load reservations: ' + error.message, true);
+        renderCalendar();
+        renderDayList();
+        renderUpcoming();
+        return;
+      }
+
+      setStatus('dashboardStatus', '');
+      reservationsData = Array.isArray(data) ? data : [];
+      hasLoaded = true;
+      if (!selectedDay) selectedDay = isoDate(new Date());
+      renderCalendar();
+      renderDayList();
+      renderUpcoming();
+    }
+
+    async function enterPortal(user) {
+      const access = await client.rpc('portal_staff_access');
+      if (access.error) {
+        // Without the branch access SQL the shop portal cannot know which shop
+        // this email belongs to, and must not show every shop's bookings.
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        showPanel('deniedPanel');
+        $('deniedNote').textContent = 'Shop portal access is not set up yet. Ask the owner to run supabase/portal-access.sql.';
+        return;
+      }
+
+      const row = Array.isArray(access.data) ? access.data[0] : null;
+      if (!row || row.allowed !== true) {
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        showPanel('deniedPanel');
+        return;
+      }
+
+      staffBranch = row.branch || null;
+      if (staffBranch && staffBranch !== shopId) {
+        // The email belongs to a different shop: send them to their own page.
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        const other = BRANCHES[staffBranch];
+        showPanel('deniedPanel');
+        $('deniedNote').innerHTML = 'This email is assigned to ' +
+          escapeHtml(other ? other.name : staffBranch) +
+          '. <a href="shop.html?shop=' + encodeURIComponent(staffBranch) + '">Open that shop portal</a>.';
+        return;
+      }
+
+      $('shopUser').textContent = 'Signed in as ' + (user && user.email ? user.email : 'staff');
+      $('shopUserBar').hidden = false;
+      if (!staffBranch) $('mainPortalLink').hidden = false;
+      showPanel('dashboardPanel');
+      await loadReservations();
+    }
+
+    function initBranch() {
+      if (!branch) {
+        showPanel('deniedPanel');
+        $('shopTitle').textContent = 'Shop portal';
+        $('shopLead').textContent = 'This shop portal link is not valid. Ask the owner for your shop link.';
+        $('deniedNote').innerHTML = 'Open the <a href="index.html">main staff portal</a> instead.';
+        return false;
+      }
+
+      document.title = branch.name + ' | Staff Portal';
+      $('shopTitle').textContent = branch.name;
+      $('shopHeading').textContent = branch.name + ' reservations';
+      $('shopLead').textContent = 'Calendar and reservations for ' + branch.name + '. Sign in with this shop\'s approved staff email.';
+      $('shopDetails').textContent = branch.address + ' · Open ' + branch.openTime + ' – ' + branch.closeTime + ' daily';
+      return true;
+    }
+
+    $('emailForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const email = $('portalEmail').value.trim().toLowerCase();
+      if (!email) return;
+
+      $('sendCodeBtn').disabled = true;
+      setStatus('loginStatus', 'Sending code…');
+
+      const { error } = await client.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true, emailRedirectTo: portalRedirectUrl() }
+      });
+
+      $('sendCodeBtn').disabled = false;
+
+      if (error) {
+        setStatus('loginStatus', 'We could not send a code to that address. Portal access is limited to approved staff emails.', true);
+        return;
+      }
+
+      portalEmail = email;
+      $('verifyNote').textContent = 'We sent a one-time code to ' + email + '.';
+      $('portalCode').value = '';
+      setStatus('loginStatus', '');
+      setStatus('verifyStatus', '');
+      showPanel('verifyPanel');
+      $('portalCode').focus();
+    });
+
+    $('codeForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const token = $('portalCode').value.replace(/\D/g, '');
+      if (token.length < 6) {
+        setStatus('verifyStatus', 'Enter the code from the email.', true);
+        return;
+      }
+
+      $('verifyBtn').disabled = true;
+      setStatus('verifyStatus', 'Verifying…');
+
+      const { data, error } = await client.auth.verifyOtp({ email: portalEmail, token, type: 'email' });
+      $('verifyBtn').disabled = false;
+
+      if (error) {
+        setStatus('verifyStatus', error.message || 'That code is not valid. Please try again.', true);
+        return;
+      }
+
+      setStatus('verifyStatus', '');
+      await enterPortal((data && data.user) || (data && data.session && data.session.user));
+    });
+
+    $('backToEmail').addEventListener('click', () => {
+      setStatus('loginStatus', '');
+      showPanel('loginPanel');
+    });
+
+    $('deniedSignOut').addEventListener('click', async () => {
+      await client.auth.signOut({ scope: 'local' }).catch(() => {});
+      showPanel('loginPanel');
+    });
+
+    $('signOutBtn').addEventListener('click', async () => {
+      await client.auth.signOut({ scope: 'local' }).catch(() => {});
+      $('shopUserBar').hidden = true;
+      portalEmail = '';
+      reservationsData = [];
+      hasLoaded = false;
+      showPanel('loginPanel');
+    });
+
+    $('refreshBtn').addEventListener('click', loadReservations);
+    $('prevMonth').addEventListener('click', () => {
+      viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1);
+      renderCalendar();
+    });
+    $('nextMonth').addEventListener('click', () => {
+      viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1);
+      renderCalendar();
+    });
+
+    (async function init() {
+      if (!initBranch()) return;
+
+      const { data } = await client.auth.getSession();
+      if (data.session && data.session.user) {
+        await enterPortal(data.session.user);
+      } else {
+        showPanel('loginPanel');
+      }
+
+      if (params.has('shop-otp')) {
+        params.delete('shop-otp');
+        const query = params.toString();
+        window.history.replaceState({}, '', window.location.pathname + (query ? '?' + query : ''));
+      }
+    })();
+  </script>
+  <script src="../status.js" defer></script>
+  <script src="../analytics.js" defer></script>
+  <script src="../status-banner.js" defer></script>
+</body>
+</html>

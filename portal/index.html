@@ -652,6 +652,15 @@
         return;
       }
 
+      // Staff tied to one shop get that shop's calendar portal instead of the
+      // main one. If the branch access SQL has not been run yet, fall through to
+      // the main portal so sign-in still works.
+      const access = await client.rpc('portal_staff_access');
+      if (!access.error && Array.isArray(access.data) && access.data[0] && access.data[0].branch) {
+        window.location.replace('shop.html?shop=' + encodeURIComponent(access.data[0].branch));
+        return;
+      }
+
       $('portalUser').textContent = 'Signed in as ' + (user && user.email ? user.email : 'staff');
       $('portalUserBar').hidden = false;
       showPanel('dashboardPanel');

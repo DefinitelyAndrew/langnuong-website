@@ -35,8 +35,9 @@ begin
   end if;
 
   v_slot := (split_part(p_reserved_time, ':', 1)::int * 60) + split_part(p_reserved_time, ':', 2)::int;
-  -- Exclusive: 15:00 to 06:00 (overnight)
-  if not (v_slot >= 15 * 60 or v_slot < 6 * 60) then
+  -- Exclusive: 15:00 to 06:00 (overnight). The last bookable slot is 05:00,
+  -- one hour before closing.
+  if not (v_slot >= 15 * 60 or v_slot < 5 * 60) then
     raise exception 'Reservation time is outside opening hours';
   end if;
   if (p_reserved_date + p_reserved_time::time) at time zone 'Asia/Singapore'
@@ -83,6 +84,7 @@ as $$
 declare
   v_open int;
   v_close int;
+  v_last int;  -- closing time minus the 1-hour cutoff
   v_slot int;
 begin
   if p_branch is null
@@ -100,12 +102,15 @@ begin
   if p_branch = 'exclusive1' then v_open := 15 * 60; v_close := 6 * 60;
   else v_open := 10 * 60; v_close := 22 * 60;
   end if;
+  -- The last bookable slot is more than an hour before closing. Wrap the
+  -- cutoff for venues that close after midnight (15:00-06:00).
+  v_last := (v_close - 60 + 1440) % 1440;
   if v_close <= v_open then
-    if not (v_slot >= v_open or v_slot < v_close) then
+    if not (v_slot >= v_open or v_slot < v_last) then
       raise exception 'Reservation time is outside opening hours';
     end if;
   else
-    if not (v_slot >= v_open and v_slot < v_close) then
+    if not (v_slot >= v_open and v_slot < v_last) then
       raise exception 'Reservation time is outside opening hours';
     end if;
   end if;

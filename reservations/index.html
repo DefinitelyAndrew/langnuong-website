@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lang Nuong Vietnam BBQ &amp; Exclusive Reservation | Lang Nuong Group</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background: #ffffff; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #111827; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .grecaptcha-badge { visibility: hidden; }
+    
+    @media (prefers-color-scheme: dark) {
+      html, body { background: #000000; }
+      body { color: #ffffff; }
+    }
+    
+    .booking-container { max-width: 1100px; margin: 0 auto; min-height: 100vh; background: white; display: flex; }
+    @media (max-width: 968px) { .booking-container { flex-direction: column; } }
+    @media (prefers-color-scheme: dark) {
+      .booking-container { background: #000000; }
+    }
+    
+    .left-panel { flex: 0 0 400px; padding: 48px 40px; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; gap: 24px; }
+    @media (max-width: 968px) { .left-panel { flex: none; border-right: none; border-bottom: 1px solid #e5e7eb; padding: 32px 24px; } }
+    @media (max-width: 640px) { .left-panel { padding: 24px 20px; } }
+    @media (prefers-color-scheme: dark) {
+      .left-panel { border-right-color: #1f1f1f; }
+      @media (max-width: 968px) { .left-panel { border-right: none; border-bottom-color: #1f1f1f; } }
+    }
+    
+    .header-section { display: flex; flex-direction: column; gap: 16px; }
+    .logo-img { width: 64px; height: auto; }
+    .org-name { font-size: 15px; color: #6b7280; }
+    .event-title { font-size: 32px; font-weight: 700; margin: 0; line-height: 1.2; letter-spacing: -0.02em; }
+    @media (max-width: 640px) { .event-title { font-size: 28px; } }
+    @media (prefers-color-scheme: dark) {
+      .org-name { color: #a3a3a3; }
+      .event-title { color: #ffffff; }
+    }
+    
+    .description { display: flex; flex-direction: column; gap: 12px; color: #374151; font-size: 15px; }
+    .description strong { font-weight: 600; color: #111827; }
+    @media (prefers-color-scheme: dark) {
+      .description { color: #d4d4d4; }
+      .description strong { color: #ffffff; }
+    }
+    
+    .location-section, .timezone-section { display: flex; align-items: center; gap: 12px; color: #374151; font-size: 15px; }
+    .icon { width: 20px; height: 20px; color: #6b7280; flex-shrink: 0; }
+    .recaptcha-notice { margin: -18px 0 0 32px; color: #6b7280; font-size: 11px; line-height: 1.4; }
+    .recaptcha-notice a { color: inherit; text-decoration: underline; }
+    @media (prefers-color-scheme: dark) {
+      .location-section, .timezone-section { color: #d4d4d4; }
+      .icon { color: #a3a3a3; }
+      .recaptcha-notice { color: #a3a3a3; }
+    }
+    
+    .right-panel { flex: 1; padding: 48px 40px; display: flex; flex-direction: column; background: white; }
+    @media (max-width: 968px) { .right-panel { padding: 32px 24px; } }
+    @media (max-width: 640px) { .right-panel { padding: 24px 20px; } }
+    @media (prefers-color-scheme: dark) {
+      .right-panel { background: #000000; }
+    }
+    
+    .calendar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+    .month-display { font-size: 18px; font-weight: 600; color: #111827; }
+    .nav-btn { width: 40px; height: 40px; border: none; background: transparent; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #374151; padding: 0; }
+    .nav-btn:hover:not(:disabled) { background: #f3f4f6; }
+    .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    @media (prefers-color-scheme: dark) {
+      .month-display { color: #ffffff; }
+      .nav-btn { color: #d4d4d4; }
+      .nav-btn:hover:not(:disabled) { background: #141414; }
+    }
+    
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; margin-bottom: 40px; background: #e5e7eb; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; }
+    .weekday-header { text-align: center; font-size: 11px; color: #6b7280; padding: 10px 0; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; background: #f9fafb; }
+    .day-button { border: none; background: white; cursor: pointer; font-size: 14px; color: #111827; position: relative; display: flex; align-items: center; justify-content: center; flex-direction: column; font-family: inherit; transition: background 0.15s; min-height: 44px; padding: 8px 0; }
+    .day-button:disabled { color: #d1d5db; cursor: not-allowed; background: #fafafa; }
+    .calendar-empty-day { cursor: default; }
+    .day-button:not(:disabled):hover { background: #f3f4f6; }
+    .day-button.selected { background: #111827; color: white; font-weight: 600; }
+    .day-button.today { font-weight: 600; }
+    .today-label { font-size: 8px; position: absolute; bottom: 2px; color: #6b7280; }
+    .day-button.selected .today-label { color: rgba(255,255,255,0.85); }
+    @media (prefers-color-scheme: dark) {
+      .calendar-grid { background: #2a2a2a; border-color: #2a2a2a; }
+      .weekday-header { background: #0a0a0a; color: #a3a3a3; }
+      .day-button { background: #000000; color: #ffffff; }
+      .day-button:disabled { color: #525252; background: #050505; }
+      .day-button:not(:disabled):hover { background: #141414; }
+      .day-button.selected { background: #ffffff; color: #000000; }
+      .today-label { color: #a3a3a3; }
+      .day-button.selected .today-label { color: #737373; }
+    }
+    
+    .time-selection { flex: 1; }
+    .time-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .date-label { font-size: 16px; font-weight: 600; color: #111827; }
+    .time-format-toggle { display: flex; background: #f3f4f6; border-radius: 6px; padding: 2px; }
+    .format-option { padding: 6px 12px; border: none; background: transparent; border-radius: 4px; cursor: pointer; font-size: 13px; color: #374151; font-family: inherit; font-weight: 500; }
+    .format-option.active { background: white; color: #111827; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    @media (prefers-color-scheme: dark) {
+      .date-label { color: #ffffff; }
+      .time-format-toggle { background: #1a1a1a; }
+      .format-option { color: #a3a3a3; }
+      .format-option.active { background: #0a0a0a; color: #ffffff; }
+    }
+    
+    .availability-text { color: #6b7280; font-size: 14px; margin-bottom: 20px; }
+    @media (prefers-color-scheme: dark) {
+      .availability-text { color: #a3a3a3; }
+    }
+    
+    .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .time-grid { grid-template-columns: repeat(2, 1fr); } }
+    .time-slot-btn { padding: 14px 16px; border: 1px solid #d1d5db; background: white; border-radius: 8px; cursor: pointer; font-size: 15px; color: #111827; text-align: center; font-family: inherit; font-weight: 600; transition: all 0.15s; min-height: 48px; }
+    .time-slot-btn:hover { border-color: #111827; background: #f9fafb; }
+    @media (prefers-color-scheme: dark) {
+      .time-slot-btn { background: #0a0a0a; border-color: #2a2a2a; color: #ffffff; }
+      .time-slot-btn:hover { border-color: #ffffff; background: #141414; }
+    }
+    
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.7); align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+    .modal-overlay.active { display: flex; }
+    @media (prefers-color-scheme: dark) {
+      .modal-overlay { background: rgba(0, 0, 0, 0.85); }
+    }
+    
+    .modal { background: white; border-radius: 12px; max-width: 520px; width: 100%; max-height: 95vh; overflow-y: auto; position: relative; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+    .modal-content { padding: 40px; }
+    @media (max-width: 640px) { .modal-content { padding: 28px 24px; } }
+    @media (prefers-color-scheme: dark) {
+      .modal { background: #0a0a0a; }
+    }
+    
+    .modal-header { margin-bottom: 28px; }
+    .modal-title { font-size: 24px; font-weight: 700; margin: 0 0 18px 0; color: #111827; letter-spacing: -0.01em; }
+    .booking-summary { display: flex; flex-wrap: wrap; gap: 10px 18px; color: #374151; font-size: 15px; align-items: center; }
+    @media (prefers-color-scheme: dark) {
+      .modal-title { color: #ffffff; }
+      .booking-summary { color: #d4d4d4; }
+    }
+    
+    .form-section { display: flex; flex-direction: column; gap: 22px; }
+    .form-row { display: flex; flex-direction: column; gap: 8px; }
+    .form-label { font-size: 14px; font-weight: 600; color: #111827; }
+    .required { color: #dc2626; }
+    .form-input { width: 100%; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; font-family: inherit; color: #111827; background: white; transition: all 0.15s; min-height: 48px; }
+    .form-input:hover { border-color: #9ca3af; }
+    .form-input:focus { outline: none; border-color: #111827; box-shadow: 0 0 0 1px #111827; }
+    @media (prefers-color-scheme: dark) {
+      .form-label { color: #ffffff; }
+      .form-input { background: #000000; border-color: #2a2a2a; color: #ffffff; }
+      .form-input:hover { border-color: #3a3a3a; }
+      .form-input:focus { border-color: #ffffff; box-shadow: 0 0 0 1px #ffffff; }
+    }
+    
+    .phone-container { display: flex; gap: 8px; }
+    .country-code { flex: 0 1 46%; min-width: 132px; max-width: 210px; padding: 12px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; font-family: inherit; color: #111827; background: white; cursor: pointer; min-height: 48px; text-overflow: ellipsis; }
+    .country-code:hover { border-color: #9ca3af; }
+    .country-code:focus { outline: none; border-color: #111827; box-shadow: 0 0 0 1px #111827; }
+    .phone-number { flex: 1; }
+    @media (prefers-color-scheme: dark) {
+      .country-code { background: #000000; border-color: #2a2a2a; color: #ffffff; }
+      .country-code:hover { border-color: #3a3a3a; }
+      .country-code:focus { border-color: #ffffff; box-shadow: 0 0 0 1px #ffffff; }
+    }
+    
+    .select-input { width: 100%; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; font-family: inherit; color: #111827; background: white; cursor: pointer; min-height: 48px; transition: all 0.15s; }
+    .select-input:hover { border-color: #9ca3af; }
+    .select-input:focus { outline: none; border-color: #111827; box-shadow: 0 0 0 1px #111827; }
+    @media (prefers-color-scheme: dark) {
+      .select-input { background: #000000; border-color: #2a2a2a; color: #ffffff; }
+      .select-input:hover { border-color: #3a3a3a; }
+      .select-input:focus { border-color: #ffffff; box-shadow: 0 0 0 1px #ffffff; }
+    }
+    
+    .textarea-input { width: 100%; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; font-family: inherit; color: #111827; background: white; resize: vertical; min-height: 100px; transition: all 0.15s; }
+    .textarea-input:hover { border-color: #9ca3af; }
+    .textarea-input:focus { outline: none; border-color: #111827; box-shadow: 0 0 0 1px #111827; }
+    @media (prefers-color-scheme: dark) {
+      .textarea-input { background: #000000; border-color: #2a2a2a; color: #ffffff; }
+      .textarea-input:hover { border-color: #3a3a3a; }
+      .textarea-input:focus { border-color: #ffffff; box-shadow: 0 0 0 1px #ffffff; }
+    }
+    
+    .checkbox-container { display: flex; gap: 12px; align-items: flex-start; }
+    .checkbox-input { width: 20px; height: 20px; margin-top: 2px; cursor: pointer; flex-shrink: 0; accent-color: #111827; }
+    .checkbox-label { font-size: 14px; color: #374151; cursor: pointer; line-height: 1.6; }
+    @media (prefers-color-scheme: dark) {
+      .checkbox-label { color: #d4d4d4; }
+      .checkbox-input { accent-color: #ffffff; }
+    }
+    
+    .terms-notice { font-size: 13px; color: #6b7280; }
+    .terms-notice a { color: #6b7280; text-decoration: underline; }
+    @media (prefers-color-scheme: dark) {
+      .terms-notice { color: #a3a3a3; }
+      .terms-notice a { color: #a3a3a3; }
+    }
+    
+    /* The panels below are toggled with the hidden attribute; without this rule their
+       display:flex would override it and they would always be visible. */
+    [hidden] { display: none !important; }
+
+    .modal-actions { display: flex; gap: 12px; margin-top: 32px; }
+    .modal-btn { flex: 1; padding: 13px 24px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.15s; min-height: 48px; }
+    .modal-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .calendar-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 400px;
+      margin-inline: auto;
+    }
+    .calendar-options .modal-btn:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: calc(50% - 4px);
+    }
+    .calendar-options .modal-btn { padding: 10px 12px; }
+    .btn-back { background: white; border: 1px solid #d1d5db; color: #374151; }
+    .btn-back:hover { background: #f9fafb; border-color: #9ca3af; }
+    .btn-verify { background: #111827; border: 1px solid #111827; color: white; }
+    .btn-verify:hover { background: #000; }
+    @media (prefers-color-scheme: dark) {
+      .btn-back { background: #0a0a0a; border-color: #2a2a2a; color: #d4d4d4; }
+      .btn-back:hover { background: #141414; border-color: #3a3a3a; }
+      .btn-verify { background: #ffffff; border-color: #ffffff; color: #000000; }
+      .btn-verify:hover { background: #e5e5e5; }
+    }
+
+    .verify-panel { margin-top: 24px; padding: 18px; border: 1px solid #e5e7eb; border-radius: 10px; background: #f9fafb; display: flex; flex-direction: column; gap: 12px; }
+    .verify-text { font-size: 14px; color: #374151; line-height: 1.55; }
+    .verify-text strong { color: #111827; }
+    .otp-container { display: flex; gap: 8px; align-items: stretch; }
+    .otp-input { flex: 1; letter-spacing: 0.35em; font-size: 17px; font-weight: 600; text-align: center; }
+    .otp-submit { flex: 0 0 auto; padding-inline: 20px; }
+    .verify-error { font-size: 13px; color: #b91c1c; }
+    .verify-status { margin-top: 16px; font-size: 13px; color: #6b7280; }
+    .link-btn { background: none; border: none; padding: 0; font: inherit; font-size: 13px; color: #374151; text-decoration: underline; cursor: pointer; align-self: flex-start; }
+    .link-btn:disabled { color: #9ca3af; text-decoration: none; cursor: default; }
+
+    .success-panel { margin-top: 24px; padding: 20px; border: 1px solid #bbf7d0; border-radius: 10px; background: #f0fdf4; display: flex; flex-direction: column; gap: 10px; }
+    .success-title { font-size: 17px; font-weight: 700; color: #166534; }
+    .success-ref { font-size: 14px; color: #374151; }
+    .success-ref strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.06em; }
+    .success-text { font-size: 14px; color: #374151; line-height: 1.55; }
+    @media (prefers-color-scheme: dark) {
+      .success-panel { background: #06130b; border-color: #1f3d2a; }
+      .success-title { color: #4ade80; }
+      .success-ref, .success-text { color: #d4d4d4; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .verify-panel { background: #0a0a0a; border-color: #2a2a2a; }
+      .verify-text { color: #d4d4d4; }
+      .verify-text strong { color: #ffffff; }
+      .verify-error { color: #f87171; }
+      .verify-status { color: #a3a3a3; }
+      .link-btn { color: #d4d4d4; }
+      .link-btn:disabled { color: #737373; }
+    }
+  </style>
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="../favicon-512.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+</head>
+<body>
+  <div class="booking-container">
+    <div class="left-panel">
+      <div class="header-section">
+        <img src="../LNGROUP.png" alt="Lang Nuong Group" class="logo-img">
+        <div class="org-name">Lang Nuong Group</div>
+        <h1 class="event-title" id="bookingTitle">Lang Nuong Vietnam BBQ &amp; Exclusive Reservation</h1>
+      </div>
+      <div class="description">
+        <div><strong>Call <span id="oversizePhone">9632 6039</span> for bookings with more than 20 people.</strong></div>
+        <div id="branchDescription">This form is to reserve tables at the Lang Nuong Vietnam BBQ &amp; Exclusive location. You can cancel or reschedule after booking.</div>
+      </div>
+      <div class="location-section">
+        <svg class="icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+        </svg>
+        <span id="branchAddress">271 Jalan Besar Road, Singapore 208941</span>
+      </div>
+      <div class="timezone-section">
+        <svg class="icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Asia/Singapore</span>
+      </div>
+      <p class="recaptcha-notice">
+        This website is protected by reCAPTCHA. Google
+        <a href="https://policies.google.com/privacy">Privacy Policy</a> and
+        <a href="https://policies.google.com/terms">Terms of Service</a> apply.
+      </p>
+    </div>
+    
+    <div class="right-panel">
+      <div class="calendar-header">
+        <button class="nav-btn" id="prevMonth" onclick="changeMonth(-1)">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd"/>
+          </svg>
+        </button>
+        <div class="month-display" id="monthDisplay">October 2026</div>
+        <button class="nav-btn" id="nextMonth" onclick="changeMonth(1)">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="calendar-grid">
+        <div class="weekday-header">Mon</div><div class="weekday-header">Tue</div><div class="weekday-header">Wed</div><div class="weekday-header">Thu</div><div class="weekday-header">Fri</div><div class="weekday-header">Sat</div><div class="weekday-header">Sun</div>
+      </div>
+      <div class="calendar-grid" id="calendarDays" style="margin-top: -1px;"></div>
+      
+      <div class="time-selection" style="margin-top: 40px;">
+        <div class="time-header">
+          <div class="date-label" id="selectedDateLabel">Select a date</div>
+          <div class="time-format-toggle">
+            <button class="format-option" id="btn12h" onclick="setTimeFormat('12h')">12h</button>
+            <button class="format-option active" id="btn24h" onclick="setTimeFormat('24h')">24h</button>
+          </div>
+        </div>
+        <div class="availability-text" id="availabilityText">Available times</div>
+        <div class="time-grid" id="timeGrid"></div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="modal-overlay" id="choiceModal">
+    <div class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">BBQ or Exclusive?</h2>
+          <div class="booking-summary">Choose how you'd like to dine at this slot.</div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="modal-btn btn-back" id="choiceBbqBtn">BBQ (Level 1)</button>
+          <button type="button" class="modal-btn btn-verify" id="choiceExclusiveBtn">Exclusive (Level 2)</button>
+        </div>
+        <div class="verify-status" id="choiceStatus" role="status"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="bookingModal">
+    <div class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">Confirm your details</h2>
+          <div class="booking-summary">
+            <span id="modalDate">Monday, October 26, 2026</span><span>•</span><span id="modalTime">11:45</span>
+          </div>
+        </div>
+        <form class="form-section" id="bookingForm" novalidate>
+          <div class="form-row"><label class="form-label">Your name <span class="required">*</span></label><input type="text" class="form-input" id="nameInput" required></div>
+          <div class="form-row"><label class="form-label">Email address <span class="required">*</span></label><input type="email" class="form-input" id="emailInput" required></div>
+          <div class="form-row"><label class="form-label">Phone number <span class="required">*</span></label>
+            <div class="phone-container">
+              <select class="country-code" id="countryCode" aria-label="Country calling code"></select>
+              <input type="tel" class="form-input phone-number" id="phoneInput" required>
+            </div>
+          </div>
+          <div class="form-row"><label class="form-label">Number of Guests <span class="required">*</span></label><input type="number" class="form-input" id="guestsInput" min="1" max="20" required></div>
+          <div class="form-row"><label class="form-label">Additional notes</label><textarea class="textarea-input" id="notesInput"></textarea></div>
+          <div class="checkbox-container"><input type="checkbox" class="checkbox-input" id="check1" required><label class="checkbox-label" for="check1">I have read and accept the house rules & policies <span class="required">*</span></label></div>
+          <div class="checkbox-container"><input type="checkbox" class="checkbox-input" id="check2" required><label class="checkbox-label" for="check2">I understand that <span id="holdRestaurant">Lang Nuong Vietnam BBQ &amp; Exclusive</span> will hold your table for up to 15 mins past your reservation time. <span class="required">*</span></label></div>
+          <div class="checkbox-container"><input type="checkbox" class="checkbox-input" id="check3"><label class="checkbox-label" for="check3">I would like to receive notifications (via email) on promotions and news.</label></div>
+        </form>
+        <div class="verify-panel" id="verifyPanel" hidden>
+          <div class="verify-text" id="verifyText"></div>
+          <div class="otp-container">
+            <input class="form-input otp-input" id="otpInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000" aria-label="8-digit verification code">
+            <button type="button" class="modal-btn btn-verify otp-submit" id="otpVerifyBtn">Verify</button>
+          </div>
+          <div class="verify-error" id="verifyError" role="alert"></div>
+          <button type="button" class="link-btn" id="otpResendBtn">Resend code</button>
+        </div>
+        <div class="success-panel" id="successPanel" hidden>
+          <div class="success-title">Reservation confirmed</div>
+          <div class="success-ref">Reference <strong id="successRef"></strong></div>
+          <div class="success-text" id="successText"></div>
+          <div class="calendar-options" id="calendarActions" aria-label="Add reservation to calendar">
+            <button type="button" class="modal-btn btn-back" data-calendar-provider="google">Google Calendar</button>
+            <button type="button" class="modal-btn btn-back" data-calendar-provider="apple">Apple Calendar</button>
+            <button type="button" class="modal-btn btn-back" data-calendar-provider="outlook">Outlook</button>
+          </div>
+          <button type="button" class="modal-btn btn-verify" onclick="closeBookingForm()">Done</button>
+        </div>
+        <div class="verify-status" id="verifyStatus" role="status"></div>
+        <div class="modal-actions" id="bookingActions">
+          <button type="button" class="modal-btn btn-back" onclick="closeBookingForm()">Back</button>
+          <button type="button" class="modal-btn btn-verify" id="submitBtn" onclick="submitBooking()">Submit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
+  <script src="config.js" onerror="console.warn('No reservation config found, using defaults')"></script>
+  <script src="branches.js"></script>
+  <script src="calendar.js"></script>
+  <script>
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const MIN_LEAD_HOURS = 3;
+    // No new booking is taken in the last hour before closing time.
+    const BOOKING_CUTOFF_MINUTES = 60;
+
+    const config = window.RESERVATION_CONFIG || {};
+    const branchId = new URLSearchParams(window.location.search).get('branch') || 'exclusive1';
+    const branches = window.RESERVATION_BRANCHES;
+    const branch = Object.prototype.hasOwnProperty.call(branches, branchId)
+      ? branches[branchId]
+      : branches.exclusive1;
+    document.title = branch.bookingTitle + ' | Lang Nuong Group';
+    document.getElementById('bookingTitle').textContent = branch.bookingTitle;
+    document.getElementById('oversizePhone').textContent = branch.phone;
+    document.getElementById('branchDescription').textContent = branch.bookingDescription;
+    document.getElementById('branchAddress').textContent = branch.address;
+    document.getElementById('holdRestaurant').textContent = branch.name;
+    // Same Supabase project used by account.html and shop.html; the email OTP fallback
+    // relies on its Auth email provider.
+    const SUPABASE_URL = config.SUPABASE_URL || 'https://egggnxmzxbqdsqqlnvig.supabase.co';
+    const SUPABASE_KEY = config.SUPABASE_KEY || 'sb_publishable_jostM0x7NIGiLikFjVHLwA_I_x0IpS8';
+    // Paste a reCAPTCHA v3 site key here to enable the CAPTCHA check. While this is
+    // empty (or Google's script cannot load), visitors are verified by email OTP.
+    const RECAPTCHA_SITE_KEY = config.RECAPTCHA_SITE_KEY || '';
+    const CONTACT_PHONE = branch.phone || config.CONTACT_PHONE || '9632 6039';
+    const OTP_LENGTH = 8;
+
+    // Country calling codes. Singapore is the default and is listed first; the rest
+    // follow alphabetically. Add entries here if a country is missing.
+    const DEFAULT_COUNTRY = 'Singapore';
+    const COUNTRIES = [
+      ['Afghanistan', '93'], ['Albania', '355'], ['Algeria', '213'], ['American Samoa', '1684'],
+      ['Andorra', '376'], ['Angola', '244'], ['Anguilla', '1264'], ['Antigua and Barbuda', '1268'],
+      ['Argentina', '54'], ['Armenia', '374'], ['Aruba', '297'], ['Australia', '61'],
+      ['Austria', '43'], ['Azerbaijan', '994'], ['Bahamas', '1242'], ['Bahrain', '973'],
+      ['Bangladesh', '880'], ['Barbados', '1246'], ['Belarus', '375'], ['Belgium', '32'],
+      ['Belize', '501'], ['Benin', '229'], ['Bermuda', '1441'], ['Bhutan', '975'],
+      ['Bolivia', '591'], ['Bosnia and Herzegovina', '387'], ['Botswana', '267'], ['Brazil', '55'],
+      ['British Indian Ocean Territory', '246'], ['British Virgin Islands', '1284'], ['Brunei', '673'],
+      ['Bulgaria', '359'], ['Burkina Faso', '226'], ['Burundi', '257'], ['Cambodia', '855'],
+      ['Cameroon', '237'], ['Canada', '1'], ['Cape Verde', '238'], ['Cayman Islands', '1345'],
+      ['Central African Republic', '236'], ['Chad', '235'], ['Chile', '56'], ['China', '86'],
+      ['Colombia', '57'], ['Comoros', '269'], ['Congo (DRC)', '243'], ['Congo (Republic)', '242'],
+      ['Cook Islands', '682'], ['Costa Rica', '506'], ['Croatia', '385'], ['Cuba', '53'],
+      ['Curaçao', '599'], ['Cyprus', '357'], ['Czechia', '420'], ['Denmark', '45'],
+      ['Djibouti', '253'], ['Dominica', '1767'], ['Dominican Republic', '1809'], ['Ecuador', '593'],
+      ['Egypt', '20'], ['El Salvador', '503'], ['Equatorial Guinea', '240'], ['Eritrea', '291'],
+      ['Estonia', '372'], ['Eswatini', '268'], ['Ethiopia', '251'], ['Falkland Islands', '500'],
+      ['Faroe Islands', '298'], ['Fiji', '679'], ['Finland', '358'], ['France', '33'],
+      ['French Guiana', '594'], ['French Polynesia', '689'], ['Gabon', '241'], ['Gambia', '220'],
+      ['Georgia', '995'], ['Germany', '49'], ['Ghana', '233'], ['Gibraltar', '350'],
+      ['Greece', '30'], ['Greenland', '299'], ['Grenada', '1473'], ['Guadeloupe', '590'],
+      ['Guam', '1671'], ['Guatemala', '502'], ['Guernsey', '44'], ['Guinea', '224'],
+      ['Guinea-Bissau', '245'], ['Guyana', '592'], ['Haiti', '509'], ['Honduras', '504'],
+      ['Hong Kong', '852'], ['Hungary', '36'], ['Iceland', '354'], ['India', '91'],
+      ['Indonesia', '62'], ['Iran', '98'], ['Iraq', '964'], ['Ireland', '353'],
+      ['Isle of Man', '44'], ['Israel', '972'], ['Italy', '39'], ['Jamaica', '1876'],
+      ['Japan', '81'], ['Jersey', '44'], ['Jordan', '962'], ['Kazakhstan', '7'],
+      ['Kenya', '254'], ['Kiribati', '686'], ['Kosovo', '383'], ['Kuwait', '965'],
+      ['Kyrgyzstan', '996'], ['Laos', '856'], ['Latvia', '371'], ['Lebanon', '961'],
+      ['Lesotho', '266'], ['Liberia', '231'], ['Libya', '218'], ['Liechtenstein', '423'],
+      ['Lithuania', '370'], ['Luxembourg', '352'], ['Macau', '853'], ['Madagascar', '261'],
+      ['Malawi', '265'], ['Malaysia', '60'], ['Maldives', '960'], ['Mali', '223'],
+      ['Malta', '356'], ['Marshall Islands', '692'], ['Martinique', '596'], ['Mauritania', '222'],
+      ['Mauritius', '230'], ['Mayotte', '262'], ['Mexico', '52'], ['Micronesia', '691'],
+      ['Moldova', '373'], ['Monaco', '377'], ['Mongolia', '976'], ['Montenegro', '382'],
+      ['Montserrat', '1664'], ['Morocco', '212'], ['Mozambique', '258'], ['Myanmar', '95'],
+      ['Namibia', '264'], ['Nauru', '674'], ['Nepal', '977'], ['Netherlands', '31'],
+      ['New Caledonia', '687'], ['New Zealand', '64'], ['Nicaragua', '505'], ['Niger', '227'],
+      ['Nigeria', '234'], ['Niue', '683'], ['North Korea', '850'], ['North Macedonia', '389'],
+      ['Northern Mariana Islands', '1670'], ['Norway', '47'], ['Oman', '968'], ['Pakistan', '92'],
+      ['Palau', '680'], ['Palestine', '970'], ['Panama', '507'], ['Papua New Guinea', '675'],
+      ['Paraguay', '595'], ['Peru', '51'], ['Philippines', '63'], ['Poland', '48'],
+      ['Portugal', '351'], ['Puerto Rico', '1787'], ['Qatar', '974'], ['Réunion', '262'],
+      ['Romania', '40'], ['Russia', '7'], ['Rwanda', '250'], ['Saint Barthélemy', '590'],
+      ['Saint Kitts and Nevis', '1869'], ['Saint Lucia', '1758'], ['Saint Martin', '590'],
+      ['Saint Pierre and Miquelon', '508'], ['Saint Vincent and the Grenadines', '1784'],
+      ['Samoa', '685'], ['San Marino', '378'], ['São Tomé and Príncipe', '239'], ['Saudi Arabia', '966'],
+      ['Senegal', '221'], ['Serbia', '381'], ['Seychelles', '248'], ['Sierra Leone', '232'],
+      ['Singapore', '65'], ['Sint Maarten', '1721'], ['Slovakia', '421'], ['Slovenia', '386'],
+      ['Solomon Islands', '677'], ['Somalia', '252'], ['South Africa', '27'], ['South Korea', '82'],
+      ['South Sudan', '211'], ['Spain', '34'], ['Sri Lanka', '94'], ['Sudan', '249'],
+      ['Suriname', '597'], ['Sweden', '46'], ['Switzerland', '41'], ['Syria', '963'],
+      ['Taiwan', '886'], ['Tajikistan', '992'], ['Tanzania', '255'], ['Thailand', '66'],
+      ['Timor-Leste', '670'], ['Togo', '228'], ['Tonga', '676'], ['Trinidad and Tobago', '1868'],
+      ['Tunisia', '216'], ['Turkey', '90'], ['Turkmenistan', '993'], ['Turks and Caicos Islands', '1649'],
+      ['Tuvalu', '688'], ['Uganda', '256'], ['Ukraine', '380'], ['United Arab Emirates', '971'],
+      ['United Kingdom', '44'], ['United States', '1'], ['Uruguay', '598'], ['Uzbekistan', '998'],
+      ['Vanuatu', '678'], ['Vatican City', '379'], ['Venezuela', '58'], ['Vietnam', '84'],
+      ['Wallis and Futuna', '681'], ['Western Sahara', '212'], ['Yemen', '967'], ['Zambia', '260'],
+      ['Zimbabwe', '263']
+    ];
+
+    function populateCountryCodes() {
+      const select = document.getElementById('countryCode');
+      if (!select || select.options.length) return;
+      const list = COUNTRIES.slice().sort((a, b) => a[0].localeCompare(b[0]));
+      const index = list.findIndex(([name]) => name === DEFAULT_COUNTRY);
+      const defaultCountry = index >= 0 ? list.splice(index, 1)[0] : null;
+      if (defaultCountry) list.unshift(defaultCountry);
+      const fragment = document.createDocumentFragment();
+      list.forEach(([name, code]) => {
+        const option = document.createElement('option');
+        option.value = '+' + code;
+        option.textContent = name + ' +' + code;
+        if (name === DEFAULT_COUNTRY) option.selected = true;
+        fragment.appendChild(option);
+      });
+      select.appendChild(fragment);
+    }
+
+    let selectedDuration = '2h';
+    let selectedDateObj = null;
+    let selectedDateStr = '';
+    let timeFormat = '24h';
+    const today = new Date();
+    let currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+
+    // Slots every 30 minutes, restricted to this branch's opening hours.
+    // closeTime may be earlier than openTime (e.g. 15:00-06:00) for overnight venues.
+    function toMinutes(hhmm) { const p = hhmm.split(':'); return parseInt(p[0], 10) * 60 + parseInt(p[1], 10); }
+    const openMin = toMinutes(branch.openTime || '00:00');
+    const closeMin = toMinutes(branch.closeTime || '23:59');
+    const totalMinutes = ((closeMin - openMin + 1440) % 1440) || 1440;
+    const slotCount = Math.floor(totalMinutes / 30);
+    // Minutes from a slot to closing time, wrapping past midnight for overnight
+    // venues (e.g. 15:00-06:00).
+    function minutesUntilClose(minutes) {
+      return ((closeMin - minutes + 1440) % 1440) || 1440;
+    }
+    // Slots inside the last hour before closing are not offered at all.
+    const times24 = Array.from({ length: slotCount }, (_, k) => (openMin + k * 30) % 1440)
+      .filter(minutes => minutesUntilClose(minutes) > BOOKING_CUTOFF_MINUTES)
+      .map(minutes => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0'));
+
+    function parseTime(t) { const p = t.split(':'); return { hour: parseInt(p[0], 10), min: parseInt(p[1], 10) }; }
+    function sortSlotsForDisplay(slots) {
+      return slots.slice().sort(function (a, b) {
+        var ah = parseInt(a.split(':')[0], 10);
+        var bh = parseInt(b.split(':')[0], 10);
+        var aAm = ah < 12;
+        var bAm = bh < 12;
+        if (aAm !== bAm) return aAm ? -1 : 1;
+        var aKey = (ah % 12) * 60 + parseInt(a.split(':')[1], 10);
+        var bKey = (bh % 12) * 60 + parseInt(b.split(':')[1], 10);
+        return aKey - bKey;
+      });
+    }
+    function formatTime(t) {
+      if (timeFormat === '24h') return t;
+      const { hour, min } = parseTime(t);
+      const suffix = hour >= 12 ? 'PM' : 'AM';
+      const h12 = hour % 12 === 0 ? 12 : hour % 12;
+      return h12 + ':' + String(min).padStart(2, '0') + ' ' + suffix;
+    }
+    function slotDateTime(date, t) {
+      const { hour, min } = parseTime(t);
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, min, 0, 0);
+    }
+    function isSlotBookable(date, t) {
+      return (slotDateTime(date, t).getTime() - Date.now()) / 3600000 >= MIN_LEAD_HOURS;
+    }
+    function bookableSlots(date) { return times24.filter(t => isSlotBookable(date, t)); }
+    // A date with no bookable slot left is skipped in the calendar entirely.
+    function dayHasTimes(date) { return bookableSlots(date).length > 0; }
+    function isBookable(t) { return !!selectedDateObj && isSlotBookable(selectedDateObj, t); }
+
+    function selectDate(btn, date) {
+      document.querySelectorAll('.day-button').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedDateObj = date;
+      selectedDateStr = days[date.getDay()] + ', ' + months[date.getMonth()] + ' ' + date.getDate() + ', ' + date.getFullYear();
+      const n = date.getDate();
+      const ordinal = (n % 10 === 1 && n !== 11) ? 'st' : (n % 10 === 2 && n !== 12) ? 'nd' : (n % 10 === 3 && n !== 13) ? 'rd' : 'th';
+      document.getElementById('selectedDateLabel').textContent = days[date.getDay()].substring(0, 3) + ' ' + n + ordinal;
+      document.getElementById('modalDate').textContent = selectedDateStr;
+      renderTimes();
+    }
+
+    function setTimeFormat(fmt) {
+      timeFormat = fmt;
+      document.getElementById('btn12h').classList.toggle('active', fmt === '12h');
+      document.getElementById('btn24h').classList.toggle('active', fmt === '24h');
+      renderTimes();
+    }
+
+    function renderTimes() {
+      const grid = document.getElementById('timeGrid');
+      const hint = document.getElementById('availabilityText');
+      grid.innerHTML = '';
+
+      if (!selectedDateObj) {
+        const note = document.createElement('div');
+        note.className = 'availability-text';
+        note.textContent = 'Select a date to see available times.';
+        grid.appendChild(note);
+        if (hint) hint.textContent = 'Available times';
+        return;
+      }
+
+      // Unbookable slots are left out rather than shown greyed out, so every slot
+      // on screen can actually be booked.
+      const slots = sortSlotsForDisplay(bookableSlots(selectedDateObj));
+      if (!slots.length) {
+        const note = document.createElement('div');
+        note.className = 'availability-text';
+        note.textContent = 'No times left on this date — please pick another date.';
+        grid.appendChild(note);
+        if (hint) hint.textContent = 'Fully booked for online booking';
+        return;
+      }
+
+      slots.forEach(t => {
+        const btn = document.createElement('button');
+        btn.className = 'time-slot-btn';
+        btn.textContent = formatTime(t);
+        btn.type = 'button';
+        btn.onclick = () => {
+          if (!isBookable(t)) { alert('This slot is no longer available.'); renderTimes(); return; }
+          if (branch.id === 'exclusive1') { openChoiceModal(t); }
+          else { openBookingForm(t); }
+        };
+        grid.appendChild(btn);
+      });
+
+      if (hint) {
+        hint.textContent = slots.length + (slots.length === 1 ? ' timeslot' : ' timeslots') +
+          ' · bookings close ' + MIN_LEAD_HOURS + ' hours before each slot' +
+          ' · last slot 1 hour before closing';
+      }
+    }
+
+    function openBookingForm(time) {
+      if (!isBookable(time)) {
+        alert('This slot is no longer available. Bookings must be made at least ' + MIN_LEAD_HOURS + ' hours in advance.');
+        renderTimes();
+        return;
+      }
+      document.getElementById('modalTime').textContent = formatTime(time);
+      document.getElementById('modalDate').textContent = selectedDateStr;
+      activeSlotTime = time;
+      resetVerification();
+      document.getElementById('bookingModal').classList.add('active');
+    }
+
+    function closeBookingForm() {
+      document.getElementById('bookingModal').classList.remove('active');
+      document.getElementById('bookingForm').hidden = false;
+      document.getElementById('bookingActions').hidden = false;
+      document.getElementById('successPanel').hidden = true;
+      resetVerification();
+    }
+
+    function openChoiceModal(time) {
+      activeSlotTime = time;
+      document.getElementById('choiceStatus').textContent = '';
+      document.getElementById('choiceModal').classList.add('active');
+    }
+    function closeChoiceModal() {
+      document.getElementById('choiceModal').classList.remove('active');
+    }
+    document.getElementById('choiceModal').addEventListener('click', function (e) { if (e.target === this) closeChoiceModal(); });
+    document.getElementById('choiceBbqBtn').addEventListener('click', function () {
+      closeChoiceModal();
+      openBookingForm(activeSlotTime);
+    });
+    document.getElementById('choiceExclusiveBtn').addEventListener('click', function () {
+      closeChoiceModal();
+      const text = encodeURIComponent('Hi, I would like to book an Exclusive dining slot on ' + (selectedDateStr || '') + ' at ' + (activeSlotTime || '') + '.');
+      window.open('https://wa.me/6596326039?text=' + text, '_blank');
+    });
+    document.getElementById('bookingModal').addEventListener('click', function (e) { if (e.target === this) { closeBookingForm(); } });
+
+    // ---------- Verification: reCAPTCHA first, email OTP when it cannot load ----------
+    let supabaseClient = null;
+    let recaptchaLoader = null;
+    let verified = false;
+    let otpEmail = '';
+    let priorSessionEmail = null;
+    let resendTimer = null;
+    let activeSlotTime = '';
+    let savingBooking = false;
+    let lastBooking = null;
+
+    function getSupabase() {
+      if (supabaseClient) return supabaseClient;
+      if (!window.supabase || !window.supabase.createClient) return null;
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      return supabaseClient;
+    }
+
+    function setStatus(message) { document.getElementById('verifyStatus').textContent = message || ''; }
+    function showVerifyError(message) { document.getElementById('verifyError').textContent = message || ''; }
+    function clearVerifyError() { showVerifyError(''); }
+    function escapeHtml(value) { return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+    function resetVerification() {
+      verified = false;
+      otpEmail = '';
+      priorSessionEmail = null;
+      clearTimeout(resendTimer);
+      clearInterval(resendTimer);
+      document.getElementById('verifyPanel').hidden = true;
+      document.getElementById('verifyText').innerHTML = '';
+      document.getElementById('otpInput').value = '';
+      document.getElementById('otpVerifyBtn').disabled = false;
+      document.getElementById('otpVerifyBtn').textContent = 'Verify';
+      const resend = document.getElementById('otpResendBtn');
+      resend.disabled = false;
+      resend.textContent = 'Resend code';
+      const submit = document.getElementById('submitBtn');
+      submit.disabled = false;
+      submit.textContent = 'Submit';
+      clearVerifyError();
+      setStatus('');
+    }
+
+    function loadRecaptcha() {
+      if (recaptchaLoader) return recaptchaLoader;
+      recaptchaLoader = new Promise(resolve => {
+        let settled = false;
+        const finish = ok => { if (!settled) { settled = true; resolve(ok); } };
+        const script = document.createElement('script');
+        script.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(RECAPTCHA_SITE_KEY);
+        script.async = true;
+        script.defer = true;
+        script.onerror = () => finish(false);
+        script.onload = () => {
+          if (!window.grecaptcha || !window.grecaptcha.ready) { finish(false); return; }
+          window.grecaptcha.ready(() => finish(true));
+        };
+        document.head.appendChild(script);
+        setTimeout(() => finish(false), 6000);
+      });
+      return recaptchaLoader;
+    }
+
+    // Best-effort telemetry: reCAPTCHA usage/results are mirrored to Discord.
+    function logRecaptcha(outcome, detail) {
+      if (!RECAPTCHA_SITE_KEY) return;
+      try {
+        fetch(SUPABASE_URL + '/functions/v1/log-client-event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event: 'recaptcha',
+            outcome: outcome,
+            branch: branchId,
+            page: window.location.pathname,
+            detail: detail || ''
+          }),
+          keepalive: true
+        }).catch(function () {});
+      } catch (error) {}
+    }
+
+    async function tryRecaptcha() {
+      if (!RECAPTCHA_SITE_KEY) return false;
+      if (!(await loadRecaptcha())) {
+        logRecaptcha('unavailable', 'Google reCAPTCHA script did not load');
+        return false;
+      }
+      try {
+        const token = await window.grecaptcha.execute(RECAPTCHA_SITE_KEY, { action: 'reservation' });
+        logRecaptcha(token ? 'passed' : 'failed', token ? '' : 'No token returned');
+        return !!token;
+      } catch (error) {
+        logRecaptcha('failed', (error && error.message) || 'reCAPTCHA execute() failed');
+        return false;
+      }
+    }
+
+    async function sendOtp(email) {
+      const panel = document.getElementById('verifyPanel');
+      const text = document.getElementById('verifyText');
+      const client = getSupabase();
+      panel.hidden = false;
+      clearVerifyError();
+
+      if (!client) {
+        text.textContent = 'We could not reach the verification service, so no code was sent.';
+        showVerifyError('Please check your connection and try again, or call ' + CONTACT_PHONE + ' to book.');
+        return;
+      }
+
+      otpEmail = email;
+      const { data } = await client.auth.getSession();
+      priorSessionEmail = data.session ? (data.session.user.email || null) : null;
+
+      text.innerHTML = 'Sending a ' + OTP_LENGTH + '-digit code to <strong>' + escapeHtml(email) + '</strong>…';
+      setStatus('');
+
+      const emailRedirectTo = new URL(window.location.pathname, window.location.origin);
+      emailRedirectTo.searchParams.set('reservation-otp', '1');
+      if (branch.id !== 'exclusive1') emailRedirectTo.searchParams.set('branch', branch.id);
+      const { error } = await client.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true, emailRedirectTo: emailRedirectTo.toString() }
+      });
+      if (error) {
+        text.textContent = 'We could not email a code to ' + email + '.';
+        showVerifyError(error.message);
+        setStatus('Call ' + CONTACT_PHONE + ' to complete this booking.');
+        return;
+      }
+
+      text.innerHTML = 'We emailed a ' + OTP_LENGTH + '-digit code to <strong>' + escapeHtml(email) + '</strong>. Enter it below to submit your reservation.';
+      startResendCooldown();
+      document.getElementById('otpInput').focus();
+    }
+
+    function startResendCooldown() {
+      const resend = document.getElementById('otpResendBtn');
+      let secondsLeft = 30;
+      clearInterval(resendTimer);
+      resend.disabled = true;
+      resend.textContent = 'Resend code (' + secondsLeft + 's)';
+      resendTimer = setInterval(() => {
+        secondsLeft -= 1;
+        if (secondsLeft <= 0) {
+          clearInterval(resendTimer);
+          resend.disabled = false;
+          resend.textContent = 'Resend code';
+          return;
+        }
+        resend.textContent = 'Resend code (' + secondsLeft + 's)';
+      }, 1000);
+    }
+
+    async function verifyOtpCode() {
+      const input = document.getElementById('otpInput');
+      const button = document.getElementById('otpVerifyBtn');
+      const code = input.value.replace(/\D/g, '');
+      clearVerifyError();
+
+      if (!otpEmail) { showVerifyError('Enter your email address first.'); return; }
+      if (code.length !== OTP_LENGTH) { showVerifyError('Enter the ' + OTP_LENGTH + '-digit code from the email.'); return; }
+
+      const client = getSupabase();
+      if (!client) { showVerifyError('Verification is unavailable right now.'); return; }
+
+      button.disabled = true;
+      button.textContent = 'Verifying…';
+      const { error } = await client.auth.verifyOtp({ email: otpEmail, token: code, type: 'email' });
+      button.disabled = false;
+      button.textContent = 'Verify';
+
+      if (error) {
+        showVerifyError(error.message || 'That code is not valid. Please try again.');
+        input.select();
+        return;
+      }
+
+      await releaseSession();
+      verified = true;
+      await completeBooking();
+    }
+
+    // Verifying signs the visitor into Supabase Auth; drop that session so booking a
+    // table never silently logs someone in or out of their account.
+    async function releaseSession() {
+      const client = getSupabase();
+      if (!client) return;
+      try {
+        const { data } = await client.auth.getSession();
+        const current = data.session ? (data.session.user.email || null) : null;
+        if (!current) return;
+        if (priorSessionEmail && priorSessionEmail === current) return;
+        await client.auth.signOut({ scope: 'local' });
+      } catch (error) {
+        /* session cleanup is best effort */
+      }
+    }
+
+    function bookingReference() {
+      const stamp = Date.now().toString(36).slice(-4).toUpperCase();
+      const rand = Math.random().toString(36).slice(2, 5).toUpperCase();
+      return 'LN-' + stamp + rand;
+    }
+
+    function isoDate(date) {
+      return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    }
+
+    function bookingPayload(reference) {
+      const notes = document.getElementById('notesInput').value.trim();
+      const marketingOptIn = document.getElementById('check3');
+      return {
+        reference: reference,
+        branch: branch.id,
+        reserved_label: days[selectedDateObj.getDay()] + ', ' + selectedDateObj.getDate() + ' ' +
+          months[selectedDateObj.getMonth()] + ' ' + selectedDateObj.getFullYear(),
+        guest_name: document.getElementById('nameInput').value.trim(),
+        email: document.getElementById('emailInput').value.trim(),
+        phone: document.getElementById('countryCode').value + ' ' + document.getElementById('phoneInput').value.trim(),
+        guests: parseInt(document.getElementById('guestsInput').value, 10),
+        reserved_date: isoDate(selectedDateObj),
+        reserved_time: activeSlotTime,
+        notes: notes ? notes : null,
+        marketing_opt_in: marketingOptIn ? marketingOptIn.checked : false
+      };
+    }
+
+    // The reservation is written to the public.reservations table; a database webhook
+    // on that table sends the confirmation email to the guest and the restaurant.
+    async function completeBooking() {
+      if (savingBooking) return;
+      if (!isBookable(activeSlotTime)) {
+        setStatus('This timeslot is no longer available. Please close this form and choose another time.');
+        renderTimes();
+        return;
+      }
+
+      const client = getSupabase();
+      const submit = document.getElementById('submitBtn');
+
+      if (!client) {
+        setStatus('Reservations are temporarily unavailable. Please call ' + CONTACT_PHONE + ' to book.');
+        return;
+      }
+
+      savingBooking = true;
+      submit.disabled = true;
+      submit.textContent = 'Saving…';
+      setStatus('Saving your reservation…');
+
+      const reference = bookingReference();
+      const payload = bookingPayload(reference);
+      const reservationArgs = {
+        p_reference: payload.reference,
+        p_guest_name: payload.guest_name,
+        p_email: payload.email,
+        p_phone: payload.phone,
+        p_guests: payload.guests,
+        p_reserved_date: payload.reserved_date,
+        p_reserved_time: payload.reserved_time,
+        p_notes: payload.notes,
+        p_marketing_opt_in: payload.marketing_opt_in === true
+      };
+      const result = payload.branch === 'exclusive1'
+        ? await client.rpc('reservation_create', reservationArgs)
+        : await client.rpc('reservation_create_for_branch', {
+          p_branch: payload.branch,
+          ...reservationArgs
+        });
+      const { error } = result;
+      savingBooking = false;
+
+      if (error) {
+        submit.disabled = false;
+        submit.textContent = 'Submit';
+        // The status line sits outside the verify panel, so this stays visible on both
+        // the captcha path and the OTP path.
+        setStatus('We could not save your reservation. Please try again or call ' + CONTACT_PHONE + '.');
+        return;
+      }
+
+      lastBooking = payload;
+      const email = document.getElementById('emailInput').value.trim();
+      const guests = document.getElementById('guestsInput').value.trim();
+      document.getElementById('bookingForm').hidden = true;
+      document.getElementById('bookingActions').hidden = true;
+      document.getElementById('verifyPanel').hidden = true;
+      document.getElementById('successRef').textContent = reference;
+      document.getElementById('successText').textContent =
+        'Your table for ' + guests + (guests === '1' ? ' guest' : ' guests') + ' on ' + selectedDateStr +
+        ' at ' + formatTime(activeSlotTime) + ' is booked. A confirmation email will be sent to ' + email +
+        '. If the daily email limit is reached, it may arrive the following day.';
+      document.getElementById('successPanel').hidden = false;
+      clearVerifyError();
+      setStatus('');
+    }
+
+    async function submitBooking() {
+      const name = document.getElementById('nameInput').value.trim();
+      const email = document.getElementById('emailInput').value.trim();
+      const phone = document.getElementById('phoneInput').value.trim();
+      const guests = parseInt(document.getElementById('guestsInput').value, 10);
+      const check1 = document.getElementById('check1').checked;
+      const check2 = document.getElementById('check2').checked;
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const phoneRegex = /^[0-9]{7,15}$/;
+
+      if (!name) { alert('Please enter your name'); return; }
+      if (!email || !emailRegex.test(email)) { alert('Please enter a valid email address'); return; }
+      if (!phone || !phoneRegex.test(phone)) { alert('Please enter a valid phone number'); return; }
+      if (isNaN(guests) || guests < 1) { alert('Please enter number of guests'); return; }
+      if (guests > 20) { alert('Number of guests cannot be more than 20'); return; }
+      if (!check1 || !check2) { alert('Please accept all terms and conditions'); return; }
+
+      if (verified) { await completeBooking(); return; }
+
+      const submit = document.getElementById('submitBtn');
+      submit.disabled = true;
+      submit.textContent = 'Verifying…';
+      setStatus('Checking that you are human…');
+
+      if (await tryRecaptcha()) {
+        verified = true;
+        submit.disabled = false;
+        submit.textContent = 'Submit';
+        setStatus('');
+        await completeBooking();
+        return;
+      }
+
+      submit.disabled = false;
+      submit.textContent = 'Submit';
+      await sendOtp(email);
+    }
+
+    document.getElementById('calendarActions').addEventListener('click', function (event) {
+      const button = event.target.closest('[data-calendar-provider]');
+      if (lastBooking && button && window.ReservationCalendar) {
+        window.ReservationCalendar.addToCalendar(lastBooking, button.dataset.calendarProvider);
+      }
+    });
+    document.getElementById('otpVerifyBtn').addEventListener('click', verifyOtpCode);
+    document.getElementById('otpResendBtn').addEventListener('click', () => { if (otpEmail) sendOtp(otpEmail); });
+    document.getElementById('otpInput').addEventListener('input', event => {
+      event.target.value = event.target.value.replace(/\D/g, '').slice(0, OTP_LENGTH);
+      clearVerifyError();
+    });
+    document.getElementById('otpInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); verifyOtpCode(); }
+    });
+
+    function changeMonth(delta) {
+      currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + delta, 1);
+      generateCalendar();
+    }
+
+    function generateCalendar() {
+      const calendarDays = document.getElementById('calendarDays');
+      calendarDays.innerHTML = '';
+
+      document.getElementById('monthDisplay').textContent = months[currentMonth.getMonth()] + ' ' + currentMonth.getFullYear();
+
+      const firstDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+      const lastDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
+      const leadingEmptyDays = (firstDay.getDay() + 6) % 7;
+      for (let i = 0; i < leadingEmptyDays; i++) {
+        const emptyDay = document.createElement('div');
+        emptyDay.className = 'day-button calendar-empty-day';
+        emptyDay.setAttribute('aria-hidden', 'true');
+        calendarDays.appendChild(emptyDay);
+      }
+
+      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      let todayButton = null;
+
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+        const btn = document.createElement('button');
+        btn.className = 'day-button';
+        btn.type = 'button';
+        btn.textContent = date.getDate();
+        btn.dataset.date = isoDate(date);
+
+        if (date < todayStart || !dayHasTimes(date)) {
+          btn.disabled = true;
+        } else {
+          btn.onclick = () => selectDate(btn, date);
+        }
+
+        if (date.toDateString() === today.toDateString()) {
+          btn.classList.add('today');
+          const span = document.createElement('span');
+          span.className = 'today-label';
+          span.textContent = 'Today';
+          btn.appendChild(span);
+          if (!btn.disabled) todayButton = btn;
+        }
+
+        calendarDays.appendChild(btn);
+      }
+
+      document.getElementById('prevMonth').disabled =
+        currentMonth.getFullYear() === today.getFullYear() && currentMonth.getMonth() === today.getMonth();
+      const maxMonth = new Date(today.getFullYear(), today.getMonth() + 6, 1);
+      document.getElementById('nextMonth').disabled = currentMonth >= maxMonth;
+
+      return todayButton;
+    }
+
+    function firstAvailableDay(from) {
+      const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+      for (let i = 0; i <= 183; i++) {
+        const candidate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+        if (dayHasTimes(candidate)) return candidate;
+      }
+      return null;
+    }
+
+    populateCountryCodes();
+
+    // Open on the first date that still has a bookable slot, so a day with nothing
+    // left is skipped instead of being preselected.
+    const firstDay = firstAvailableDay(today);
+    if (firstDay) {
+      currentMonth = new Date(firstDay.getFullYear(), firstDay.getMonth(), 1);
+      generateCalendar();
+      const firstButton = document.querySelector('.day-button[data-date="' + isoDate(firstDay) + '"]');
+      if (firstButton) selectDate(firstButton, firstDay);
+      else renderTimes();
+    } else {
+      generateCalendar();
+      renderTimes();
+    }
+
+    const SLOT_REFRESH_INTERVAL_MS = 30 * 60 * 1000;
+    setInterval(renderTimes, SLOT_REFRESH_INTERVAL_MS);
+    window.addEventListener('focus', renderTimes);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) renderTimes();
+    });
+  </script>
+  <script src="../analytics.js" defer></script>
+  <script src="../status-banner.js" defer></script>
+</body>
+</html>

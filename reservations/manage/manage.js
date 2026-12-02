@@ -12,6 +12,8 @@
   // new slot must also be at least 1 hour 30 minutes away.
   const MIN_LEAD_HOURS = 1.5;
   const RESCHEDULE_CUTOFF_HOURS = 1.5;
+  // A moved booking also has to start more than an hour before closing.
+  const BOOKING_CUTOFF_MINUTES = 60;
   const BOOKING_WINDOW_MONTHS = 6;
 
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -35,6 +37,8 @@
     const out = [];
     for (let k = 0; k < slotCount; k++) {
       const minutes = (openMin + k * 30) % 1440;
+      const untilClose = ((closeMin - minutes + 1440) % 1440) || 1440;
+      if (untilClose <= BOOKING_CUTOFF_MINUTES) continue;
       out.push(String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0'));
     }
     return out;

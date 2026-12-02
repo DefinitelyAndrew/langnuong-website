@@ -74,6 +74,18 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: "Could not verify portal access" }, 500);
   }
 
+  // Marketing blasts go to every opted-in guest, so they stay with the main
+  // portal; shop-limited staff only get their own reservations page.
+  try {
+    const staffBranch = await callSupabaseRpc<string | null>("portal_email_branch", {
+      p_email: staffEmail,
+    });
+    if (staffBranch) return jsonResponse({ error: "Not authorized for the main portal" }, 403);
+  } catch (error) {
+    // Older projects without portal_email_branch keep the previous behaviour.
+    console.warn("Branch check unavailable:", error);
+  }
+
   let body: { subject?: string; text?: string };
   try {
     body = await request.json();

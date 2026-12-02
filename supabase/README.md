@@ -90,9 +90,9 @@ Add this URL to **Authentication → URL Configuration → Redirect URLs** so th
 reservation OTP flow can be identified and sent without a link:
 
 ```text
-https://definitelyandrew.github.io/langnuong-website/reservations/exclusive1/?reservation-otp=1
-https://definitelyandrew.github.io/langnuong-website/reservations/exclusive1/?reservation-otp=1&branch=langnuong1980s
-https://definitelyandrew.github.io/langnuong-website/reservations/exclusive1/?reservation-otp=1&branch=bodevegetarian
+https://definitelyandrew.github.io/langnuong-website/reservations/?reservation-otp=1
+https://definitelyandrew.github.io/langnuong-website/reservations/?reservation-otp=1&branch=langnuong1980s
+https://definitelyandrew.github.io/langnuong-website/reservations/?reservation-otp=1&branch=bodevegetarian
 https://definitelyandrew.github.io/langnuong-website/portal/?portal-otp=1
 ```
 
@@ -107,8 +107,16 @@ Then run `supabase/reservation-branches.sql` and `supabase/reservation-emails.sq
 in **SQL Editor**. The first adds the branch-aware booking RPC; the second
 generates a private management token and sends email for Exclusive, Lang Nuong
 Vietnam 1980's, and Bo De Vegetarian bookings, cancellations, and reschedules.
+Re-run `supabase/reservation-policies.sql` after either file: it puts the opening
+hours on the table itself, so every booking and reschedule must start inside
+opening hours and more than one hour before closing (last slot 04:30 for the
+15:00–06:00 BBQ, 20:30 for the 10:00–22:00 shops).
 For the staff portal, also run `supabase/portal-access.sql` and add the approved
-staff addresses to `public.portal_allowed_emails`.
+staff addresses to `public.portal_allowed_emails`. That file also adds the
+`branch` column: leave it null for the main portal (all shops and the admin
+tools), or set it to `exclusive1`, `langnuong1980s` or `bodevegetarian` to give
+that email only that shop's portal at `/portal/shop.html?shop=<branch>`. The main
+portal sends shop-limited staff to their own page after sign-in.
 Re-run `reservation-emails.sql` when updating an existing project. It also
 removes the old SMTP/duplicate guest-email triggers, creates the shared daily
 quota and reservation email queue, and schedules its worker.
@@ -171,7 +179,8 @@ signing in to Atlassian.
 
 The Statuspage API key is page-level admin with no read-only variant, so it must
 never reach the browser. The Edge Function holds it and only answers requests
-from a signed-in email listed in `public.portal_allowed_emails`.
+from a signed-in email listed in `public.portal_allowed_emails` (the staff portal
+UI only offers this section to main-portal emails).
 
 1. In Statuspage, open the avatar menu → **API info**. Copy the page ID and
    generate an API key. New keys expire after 1–365 days, so set a calendar
