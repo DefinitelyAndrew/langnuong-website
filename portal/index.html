@@ -336,9 +336,13 @@
     }
 
     // One login can be linked to several portals; show a switcher only then.
+    // The main portal already covers every shop, so those accounts can switch to
+    // any shop from the same dropdown.
+    const ALL_SHOP_PORTALS = ['exclusive1', 'langnuong1980s', 'bodevegetarian'];
     function renderPortalSwitcher(portals, current) {
       const select = $('portalSwitcher');
-      const list = Array.from(new Set(portals || []));
+      let list = Array.from(new Set(portals || []));
+      if (list.includes('main')) list = ['main'].concat(ALL_SHOP_PORTALS);
       if (list.length < 2) {
         select.hidden = true;
         return;

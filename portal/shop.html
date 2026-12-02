@@ -203,16 +203,19 @@
       return (branchInfo ? branchInfo.name : id) + ' portal';
     }
 
-    // One login can be linked to several portals; show a switcher only then.
+    // The switcher lists every portal this email can open, not just the current
+    // shop and the main portal. Main-portal accounts can open every shop, so
+    // their dropdown includes all of them.
     function renderPortalSwitcher(portals, current) {
       const select = $('portalSwitcher');
-      const list = Array.from(new Set((portals || []).concat(current && current !== 'main' ? [current] : [])));
+      let list = Array.from(new Set(portals || []));
+      if (list.includes('main')) list = ['main'].concat(Object.keys(BRANCHES));
       if (list.length < 2) {
         select.hidden = true;
         return;
       }
       select.innerHTML = list.map(id =>
-        '<option value="' + escapeHtml(id) + '"' + (id === current || (id === 'main' && current === 'main') ? ' selected' : '') + '>' +
+        '<option value="' + escapeHtml(id) + '"' + (id === current ? ' selected' : '') + '>' +
         escapeHtml(portalLabel(id)) + '</option>'
       ).join('');
       select.hidden = false;
