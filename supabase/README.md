@@ -206,3 +206,18 @@ supabase functions deploy status-admin --no-verify-jwt
 Until both secrets exist, the portal section shows a setup message instead of
 failing.
 
+## 10. Keep the free project awake
+
+The Supabase free plan pauses a project after 7 days without database activity.
+The GitHub Actions workflow `.github/workflows/supabase-keepalive.yml` runs
+`.github/scripts/supabase_keepalive.sh` every Monday and Thursday at 09:00
+Singapore time. The script calls the public `shortlink_resolve` function with
+the public anon key and a slug that is not a real link, so it runs a database
+query without changing data. You can also start it by hand from the Actions
+tab (**Supabase keep-alive → Run workflow**).
+
+GitHub turns off scheduled workflows in a public repository after 60 days
+without repository activity. If the repository stays idle that long, open the
+workflow again and re-enable it. A paid Supabase plan does not pause projects,
+so the workflow is not needed there.
+

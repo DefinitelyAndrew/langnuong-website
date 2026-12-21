@@ -1,0 +1,28 @@
+name: Supabase keep-alive
+
+# The Supabase free plan pauses a project after 7 days without database
+# activity. Run a tiny read-only query every Monday and Thursday so the
+# database never sits idle for a full week.
+on:
+  schedule:
+    - cron: "0 1 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping database
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out scripts
+        uses: actions/checkout@v4
+
+      - name: Run keep-alive ping
+        run: bash .github/scripts/supabase_keepalive.sh
