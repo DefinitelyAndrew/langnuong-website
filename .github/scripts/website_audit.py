@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import html.parser
 import json
 import re
@@ -133,6 +134,30 @@ def is_available(path: Path, root: Path, tracked: set[str]) -> bool:
         return False
 
 
+@functools.lru_cache(maxsize=None)
+def site_base_prefix(root: Path) -> str:
+    """Return the project name used as the GitHub Pages base path (e.g. /langnuong-website/).
+
+    A GitHub Pages project site is served under /<repository-name>/, so root-relative
+    links such as /langnuong-website/style.css point at the repository root.
+    """
+    name = root.name
+    result = subprocess.run(
+        ["git", "-C", str(root), "remote", "get-url", "origin"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode == 0 and result.stdout.strip():
+        remote_name = result.stdout.strip().rstrip("/").rsplit("/", 1)[-1]
+        remote_name = remote_name.rsplit(":", 1)[-1]
+        if remote_name.endswith(".git"):
+            remote_name = remote_name[:-4]
+        if remote_name:
+            name = remote_name
+    return name
+
+
 def resolve_reference(
     reference: str, source: Path, root: Path, tracked: set[str]
 ) -> tuple[Path | None, str]:
@@ -144,7 +169,15 @@ def resolve_reference(
     if not decoded_path:
         target = source
     elif decoded_path.startswith("/"):
-        target = root / decoded_path.lstrip("/")
+        # Strip the GitHub Pages base path so /langnuong-website/style.css maps to
+        # style.css in the repository root. Other absolute paths map from the root.
+        stripped = decoded_path.lstrip("/")
+        prefix = site_base_prefix(root)
+        if prefix and stripped == prefix:
+            stripped = ""
+        elif prefix and stripped.startswith(prefix + "/"):
+            stripped = stripped[len(prefix) + 1:]
+        target = root / stripped
     else:
         target = source.parent / decoded_path
     target = target.resolve()
