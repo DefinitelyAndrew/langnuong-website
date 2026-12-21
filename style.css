@@ -186,6 +186,7 @@ img {
   width: auto;
   height: 58px;
   max-width: 170px;
+  aspect-ratio: 150 / 98;
   object-fit: contain;
 }
 
@@ -2136,3 +2137,79 @@ button:focus-visible .link-arrow {
 }
 
 
+
+
+/* =============================================
+   MEDIA SKELETON
+   Fixed space and a placeholder so nothing jumps
+   ============================================= */
+img.is-loading {
+  background-color: #e8e2d4;
+  background-image: linear-gradient(100deg, #e8e2d4 30%, #f7f1e7 45%, #e8e2d4 60%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: media-shimmer 1.4s linear infinite;
+}
+
+@keyframes media-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -150% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  img.is-loading { animation: none; background: #e8e2d4; }
+}
+
+/* About photo (home page) */
+.about-photo {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e8e2d4;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, .6);
+}
+
+.about-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Gallery main image (home page and Little Hanoi) */
+.gc-main-img-wrap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Shop product images */
+.product-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: #f3ede2;
+}
+
+.product-img-wrap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Account avatar */
+.account-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e8e2d4;
+  flex: 0 0 auto;
+}
+
+/* Maps and videos keep a soft placeholder while the frame loads */
+.map-wrap { background: #e8e2d4; }
+.video-card iframe { background: #e8e2d4; }
