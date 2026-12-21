@@ -339,7 +339,7 @@ Deno.serve(async (request) => {
             { label: "Cancel booking", url: urls.cancel, secondary: true },
           ]
           : [],
-        note: `Your calendar invitation is attached. Reservations can be moved up to 1 hour 30 minutes before the booking time. Need us? Call ${branch.phone}.`,
+        note: `Reservations can be moved up to 1 hour 30 minutes before the booking time. Need us? Call ${branch.phone}.`,
       });
     } else if (event === "cancelled") {
       subject = `${branch.name} reservation cancelled — ${requiredText(reservation.reference, "reference")}`;

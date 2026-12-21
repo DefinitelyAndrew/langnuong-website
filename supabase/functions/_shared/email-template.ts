@@ -27,7 +27,6 @@ export interface BrandedEmailOptions {
   footerNote?: string;
 }
 
-const BRAND = "Làng Nướng Việt Nam";
 const SITE_URL = "https://definitelyandrew.github.io/langnuong-website";
 const BRAND_RED = "#4b1715";
 const GOLD = "#F6D879";
@@ -124,12 +123,6 @@ export function brandedEmail(options: BrandedEmailOptions): string {
   <tr>
     <td align="center">
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 12px 34px rgba(43,29,16,.12);">
-        <tr>
-          <td style="background:${BRAND_RED};padding:22px 28px;">
-            <div style="font:700 13px/1.3 Arial,Helvetica,sans-serif;color:${GOLD};text-transform:uppercase;letter-spacing:.22em;">${esc(BRAND)}</div>
-            <div style="font:400 12px/1.5 Arial,Helvetica,sans-serif;color:#e7c9c4;margin-top:4px;">Vietnamese BBQ &middot; Home-style cooking &middot; Singapore</div>
-          </td>
-        </tr>
         ${image ? `<tr><td style="padding:0;line-height:0;">${image}</td></tr>` : ""}
         <tr>
           <td style="padding:30px 28px 8px;">
