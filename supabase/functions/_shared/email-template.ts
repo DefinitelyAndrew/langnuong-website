@@ -22,14 +22,16 @@ export interface BrandedEmailOptions {
   details?: EmailDetail[];
   actions?: EmailAction[];
   code?: string;
+  /** Plain-text note. It is escaped before it is rendered. */
   note?: string;
+  /** Trusted HTML for notes that need bold text or a line break. */
+  noteHtml?: string;
   headerImage?: string;
   footerNote?: string;
 }
 
 const SITE_URL = "https://definitelyandrew.github.io/langnuong-website";
 const BRAND_RED = "#4b1715";
-const GOLD = "#F6D879";
 const TEXT = "#2b1d10";
 const MUTED = "#7a6a55";
 
@@ -67,6 +69,14 @@ function detailRows(items: EmailDetail[] | undefined): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 22px;border:1px solid #efe7d9;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden;">${rows}</table>`;
 }
 
+function noteBox(html: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;background:#fdf7e8;border-radius:12px;">` +
+    `<tr>` +
+    `<td width="26" valign="top" style="padding:16px 0 16px 18px;font:700 36px/1 Arial,Helvetica,sans-serif;color:#c9422f;">!</td>` +
+    `<td valign="top" style="padding:16px 20px 16px 8px;font:400 15px/1.55 Arial,Helvetica,sans-serif;color:#1b1b1b;">${html}</td>` +
+    `</tr></table>`;
+}
+
 function buttons(items: EmailAction[] | undefined): string {
   if (!items || !items.length) return "";
   const cells = items.map(action => {
@@ -102,10 +112,8 @@ export function brandedEmail(options: BrandedEmailOptions): string {
       `<div style="font:700 34px/1.1 'Courier New',Courier,monospace;color:${BRAND_RED};letter-spacing:.22em;">${esc(options.code)}</div>` +
       `</td></tr></table>`
     : "";
-  const note = options.note
-    ? `<div style="margin:0 0 18px;padding:14px 16px;border-left:3px solid ${GOLD};background:#fdf7e8;` +
-      `font:400 13px/1.6 Arial,Helvetica,sans-serif;color:#6b5a45;">${esc(options.note)}</div>`
-    : "";
+  const noteHtml = options.noteHtml || (options.note ? esc(options.note) : "");
+  const note = noteHtml ? noteBox(noteHtml) : "";
   const eyebrow = options.eyebrow
     ? `<div style="font:600 11px/1.4 Arial,Helvetica,sans-serif;color:${MUTED};text-transform:uppercase;letter-spacing:.16em;margin-bottom:10px;">${esc(options.eyebrow)}</div>`
     : "";
