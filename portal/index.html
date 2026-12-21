@@ -30,6 +30,9 @@
     .portal-toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
     .portal-toolbar h2 { font-size: 1.6rem; }
     .portal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .portal-pager { margin-top: 12px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; }
+    .portal-pager .btn { flex: 0 0 auto; padding: 8px 14px; font-size: .85rem; }
+    .portal-pager .portal-user { flex: 1 1 auto; min-width: 0; text-align: center; white-space: nowrap; font-size: .82rem; }
     .portal-select { padding: 9px 12px; border: 1px solid #cfc7bb; border-radius: 6px; font: inherit; background: #fff; color: var(--text); }
     .portal-select:focus { outline: 2px solid var(--gold-dark); outline-offset: 1px; border-color: var(--brown); }
     .portal-user { font-size: .88rem; color: var(--muted); }
@@ -53,8 +56,8 @@
     .portal-section { margin-top: 36px; }
     .portal-section h2 { font-size: 1.6rem; margin-bottom: 6px; }
     .portal-section .portal-lead { margin-bottom: 16px; max-width: 760px; }
-    .portal-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-    @media (min-width: 900px) { .portal-grid { grid-template-columns: 1fr 1.2fr; align-items: start; } }
+    .portal-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    @media (min-width: 900px) { .portal-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; } }
     .portal-panel { background: #fff; border: 1px solid #e5e0d8; border-radius: 10px; padding: 22px; box-shadow: 0 10px 30px rgba(73,34,0,.04); }
     .portal-panel h3 { font-size: 1.1rem; margin-bottom: 8px; }
     .subscriber-list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; border: 1px solid #eee8df; border-radius: 8px; }
@@ -86,6 +89,17 @@
     .status-under_maintenance { background: #e6edfb; color: #1f3b8a; }
     .status-investigating, .status-identified, .status-monitoring { background: #fdf3d6; color: #7a5a00; }
     .status-resolved { background: #e4f4e8; color: #1b6b32; }
+    @media (max-width: 600px) {
+      .portal-page { padding: 28px 16px 56px; }
+      .portal-card, .portal-panel { padding: 20px 16px; }
+      .portal-table th, .portal-table td { padding: 10px 12px; }
+      .status-incident-main { min-width: 0; }
+      .status-incident-list .status-component-controls { flex-wrap: wrap; }
+      .status-incident-list .status-component-controls select { flex: 1 1 100%; min-width: 0; }
+      .status-incident-list .status-component-controls input { flex: 1 1 100%; min-width: 0; }
+      .status-incident-list .status-component-controls .btn { flex: 1 1 auto; }
+      .portal-panel .btn, .portal-card .btn { white-space: normal; }
+    }
   </style>
   <link rel="icon" href="../favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
@@ -177,9 +191,9 @@
           </table>
         </div>
         <p class="portal-note" id="reservationFilterNote" style="margin:10px 0 0;"></p>
-        <div class="portal-actions" id="reservationPager" style="margin-top:12px;align-items:center;justify-content:flex-end;" hidden>
+        <div class="portal-actions portal-pager" id="reservationPager" hidden>
           <button class="btn" id="prevReservationsBtn" type="button">Previous</button>
-          <span class="portal-user" id="reservationPageInfo" style="min-width:120px;text-align:center;"></span>
+          <span class="portal-user" id="reservationPageInfo"></span>
           <button class="btn" id="nextReservationsBtn" type="button">Next</button>
         </div>
 
@@ -241,7 +255,7 @@
         </div>
         <div class="portal-section" id="statusSection">
           <h2>System status</h2>
-          <p class="portal-lead">Change the public status page without signing in to Atlassian. Updates go to <a href="https://langnuong.statuspage.io/" target="_blank" rel="noopener noreferrer">langnuong.statuspage.io</a> immediately.</p>
+          <p class="portal-lead">Updates are posted to <a href="https://langnuong.statuspage.io/" target="_blank" rel="noopener noreferrer">langnuong.statuspage.io</a></p>
           <div class="portal-panel">
             <div class="portal-toolbar" style="margin-bottom:10px;align-items:center;">
               <h3 style="margin:0;">Components</h3>

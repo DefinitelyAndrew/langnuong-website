@@ -182,16 +182,23 @@
 
     /* Phones and small tablets: the panel fills the reel and centres the text. */
     @media (max-width: 860px) {
+      .hero { height: calc(100dvh - 81px); }
       .hero-photo { object-position: 58% 38%; }
+      .hero-scene--intro {
+        justify-content: flex-end;
+        padding: 2rem 1.5rem 3.2rem;
+      }
       .hero-panel {
         inset: 0;
         width: 100%;
         height: auto;
-        justify-content: center;
+        justify-content: flex-end;
+        align-items: center;
         gap: .55rem;
-        padding: 3rem 1.4rem;
-        background: linear-gradient(0deg, rgba(58, 17, 15, .96) 0%, rgba(58, 17, 15, .94) 46%, rgba(58, 17, 15, .84) 66%, rgba(58, 17, 15, .1) 100%);
-        clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 100%);
+        padding: 3rem 1.4rem 3.2rem;
+        text-align: center;
+        background: linear-gradient(0deg, rgba(58, 17, 15, .97) 0%, rgba(58, 17, 15, .93) 45%, rgba(58, 17, 15, .78) 75%, rgba(58, 17, 15, .6) 100%);
+        clip-path: none;
       }
       .hero-panel-head { gap: .5rem; }
       .hero-headline { max-width: 26ch; font-size: clamp(1.15rem, 5.4vw, 1.6rem); }

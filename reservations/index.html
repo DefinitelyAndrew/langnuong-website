@@ -277,7 +277,7 @@
   <div class="booking-container">
     <div class="left-panel">
       <div class="header-section">
-        <img src="../LNGROUP.png" alt="Lang Nuong Group" class="logo-img">
+        <a href="https://definitelyandrew.github.io/langnuong-website/status/?back=1" aria-label="Lang Nuong Group status"><img src="../LNGROUP.png" alt="Lang Nuong Group" class="logo-img"></a>
         <div class="org-name">Lang Nuong Group</div>
         <h1 class="event-title" id="bookingTitle">Lang Nuong Vietnam BBQ &amp; Exclusive Reservation</h1>
       </div>
@@ -981,7 +981,7 @@
       document.getElementById('successText').textContent =
         'Your table for ' + guests + (guests === '1' ? ' guest' : ' guests') + ' on ' + selectedDateStr +
         ' at ' + formatTime(activeSlotTime) + ' is booked. A confirmation email will be sent to ' + email +
-        '. If the daily email limit is reached, it may arrive the following day.';
+        '. The confirmation message might only be sent the following day.';
       document.getElementById('successPanel').hidden = false;
       clearVerifyError();
       setStatus('');

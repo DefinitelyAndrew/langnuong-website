@@ -301,6 +301,19 @@ img {
   background: var(--brown);
 }
 
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: brightness(.55);
+  transition: transform 8s ease;
+}
+
+.hero:hover .hero-bg {
+  transform: scale(1.04);
+}
+
 .hero-video {
   position: absolute;
   inset: 0;
