@@ -74,12 +74,16 @@
     return node;
   }
 
-  function addMessage(role, text, extraClass) {
-    var box = document.getElementById('lnAiMessages');
+  function appendBubble(box, role, text, extraClass) {
     var bubble = el('div', 'ln-ai-msg ln-ai-msg--' + role + (extraClass ? ' ' + extraClass : ''), text);
     box.appendChild(bubble);
     box.scrollTop = box.scrollHeight;
     return bubble;
+  }
+
+  function addMessage(role, text, extraClass) {
+    var box = document.getElementById('lnAiMessages');
+    return box ? appendBubble(box, role, text, extraClass) : null;
   }
 
   function setBusy(state) {
@@ -176,7 +180,7 @@
     var messages = el('div', 'ln-ai-messages');
     messages.id = 'lnAiMessages';
     messages.setAttribute('aria-live', 'polite');
-    addMessage('bot', 'Hi! Ask me about our restaurants, opening hours, menus or booking a table.');
+    appendBubble(messages, 'bot', 'Hi! Ask me about our restaurants, opening hours, menus or booking a table.');
 
     var suggest = el('div', 'ln-ai-suggest');
     suggest.id = 'lnAiSuggest';
