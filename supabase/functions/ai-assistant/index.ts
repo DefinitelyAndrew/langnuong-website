@@ -15,7 +15,14 @@ function jsonResponse(body: unknown, status: number): Response {
 
 const KNOWLEDGE_URL = Deno.env.get("AI_KNOWLEDGE_URL") ||
   "https://definitelyandrew.github.io/langnuong-website/ai-knowledge.md";
-const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash";
+const GEMINI_MODELS = [
+  ...new Set([
+    ...(Deno.env.get("GEMINI_MODEL") || "").split(",").map((name) => name.trim()).filter(Boolean),
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
+  ]),
+];
 const GROQ_MODEL = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const KNOWLEDGE_CACHE_MS = 120000;
@@ -121,9 +128,14 @@ function cleanMessages(raw: unknown): ChatMessage[] | null {
   return trimmed;
 }
 
-async function askGemini(apiKey: string, systemText: string, messages: ChatMessage[]): Promise<string> {
+async function askGemini(
+  apiKey: string,
+  model: string,
+  systemText: string,
+  messages: ChatMessage[],
+): Promise<string> {
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
       headers: {
@@ -146,7 +158,7 @@ async function askGemini(apiKey: string, systemText: string, messages: ChatMessa
 
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
-    throw new Error(`Gemini returned ${response.status}: ${detail.slice(0, 300)}`);
+    throw new Error(`${model} returned ${response.status}: ${detail.slice(0, 300)}`);
   }
 
   const data = await response.json().catch(() => null);
@@ -154,7 +166,7 @@ async function askGemini(apiKey: string, systemText: string, messages: ChatMessa
   const reply = Array.isArray(parts)
     ? parts.map((part: { text?: unknown }) => (typeof part?.text === "string" ? part.text : "")).join("").trim()
     : "";
-  if (!reply) throw new Error("Gemini returned an empty reply");
+  if (!reply) throw new Error(`${model} returned an empty reply`);
   return reply;
 }
 
@@ -226,9 +238,13 @@ Deno.serve(async (request) => {
     "----- KNOWLEDGE FILE END -----",
   ].filter((line, index) => line || index === 2).join("\n");
 
-  // Try Gemini first, then Groq if Gemini is missing, busy or failing.
+  // Try Gemini Flash models first, then Groq if all of them are missing, busy or failing.
   const providers: Array<{ name: string; ask: () => Promise<string> }> = [];
-  if (geminiKey) providers.push({ name: "Gemini", ask: () => askGemini(geminiKey, systemText, messages) });
+  if (geminiKey) {
+    for (const model of GEMINI_MODELS) {
+      providers.push({ name: `Gemini (${model})`, ask: () => askGemini(geminiKey, model, systemText, messages) });
+    }
+  }
   if (groqKey) providers.push({ name: "Groq", ask: () => askGroq(groqKey, systemText, messages) });
 
   const failures: string[] = [];

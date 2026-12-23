@@ -243,10 +243,13 @@ minute to publish the file).
 | `GEMINI_API_KEY` | Gemini API key |
 | `GROQ_API_KEY` | Groq API key (optional backup) |
 
-Optional secrets: `GEMINI_MODEL` (defaults to `gemini-3.8-flash`),
-`GROQ_MODEL` (defaults to `openai/gpt-oss-20b`) and `AI_KNOWLEDGE_URL`
-(defaults to the published GitHub Pages copy of `ai-knowledge.md`). At least one
-of `GEMINI_API_KEY` or `GROQ_API_KEY` is needed.
+Optional secrets: `GEMINI_MODEL` (defaults to `gemini-3.8-flash`; accepts a
+comma-separated list), `GROQ_MODEL` (defaults to `openai/gpt-oss-20b`) and
+`AI_KNOWLEDGE_URL` (defaults to the published GitHub Pages copy of
+`ai-knowledge.md`). At least one of `GEMINI_API_KEY` or `GROQ_API_KEY` is
+needed. The function uses Gemini Flash models only: if `gemini-3.8-flash` is
+busy or fails, it tries `gemini-3.6-flash` and then `gemini-3.5-flash-lite`
+before falling back to Groq.
 
 4. Deploy the function:
 
