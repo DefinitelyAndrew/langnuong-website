@@ -225,30 +225,35 @@ so the workflow is not needed there.
 
 The small **AI** button on each public page opens a chat panel. The page sends
 the visitor's questions to the `ai-assistant` Edge Function, which holds the AI
-key and calls the Google Gemini API. The assistant reads its facts and
-instructions from `ai-knowledge.md` in the website repository, so edits there
-change its answers without a redeploy (GitHub Pages takes about a minute to
-publish the file).
+key and calls the Google Gemini API, with Groq as a backup. If Gemini is
+missing, busy or failing, the same question is sent to Groq. The assistant reads
+its facts and instructions from `ai-knowledge.md` in the website repository, so
+edits there change its answers without a redeploy (GitHub Pages takes about a
+minute to publish the file).
 
 1. Create a Gemini API key at <https://aistudio.google.com/apikey> (the free
    tier is enough for a small restaurant site).
-2. Add the Edge Function secret in **Project Settings → Edge Functions →
+2. Optional backup: create a Groq API key at <https://console.groq.com/keys>
+   (also free to start).
+3. Add the Edge Function secrets in **Project Settings → Edge Functions →
    Secrets**:
 
 | Name | Value |
 |---|---|
 | `GEMINI_API_KEY` | Gemini API key |
+| `GROQ_API_KEY` | Groq API key (optional backup) |
 
-Optional secrets: `GEMINI_MODEL` (defaults to `gemini-3.8-flash`) and
-`AI_KNOWLEDGE_URL` (defaults to the published GitHub Pages copy of
-`ai-knowledge.md`).
+Optional secrets: `GEMINI_MODEL` (defaults to `gemini-3.8-flash`),
+`GROQ_MODEL` (defaults to `openai/gpt-oss-20b`) and `AI_KNOWLEDGE_URL`
+(defaults to the published GitHub Pages copy of `ai-knowledge.md`). At least one
+of `GEMINI_API_KEY` or `GROQ_API_KEY` is needed.
 
-3. Deploy the function:
+4. Deploy the function:
 
 ```sh
 supabase functions deploy ai-assistant --no-verify-jwt
 ```
 
-Until `GEMINI_API_KEY` exists, the chat panel shows a short setup message. Never
-put the key or private details in `ai-knowledge.md`, because that file is public.
+Until one API key exists, the chat panel shows a short setup message. Never put
+a key or private details in `ai-knowledge.md`, because that file is public.
 

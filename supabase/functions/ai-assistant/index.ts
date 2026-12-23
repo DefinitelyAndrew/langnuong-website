@@ -15,7 +15,9 @@ function jsonResponse(body: unknown, status: number): Response {
 
 const KNOWLEDGE_URL = Deno.env.get("AI_KNOWLEDGE_URL") ||
   "https://definitelyandrew.github.io/langnuong-website/ai-knowledge.md";
-const DEFAULT_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash";
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash";
+const GROQ_MODEL = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const KNOWLEDGE_CACHE_MS = 120000;
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_CHARS = 1500;
@@ -36,7 +38,7 @@ You cannot make, change or cancel a booking. Give the booking link https://defin
 
 /**
  * Only the public site reports here, so keep the origins tight rather than
- * leaving an open AI endpoint that anyone can spend the API key on.
+ * leaving an open AI endpoint that anyone can spend the API keys on.
  */
 function isAllowedOrigin(request: Request): boolean {
   const origin = request.headers.get("origin") || "";
@@ -119,13 +121,81 @@ function cleanMessages(raw: unknown): ChatMessage[] | null {
   return trimmed;
 }
 
+async function askGemini(apiKey: string, systemText: string, messages: ChatMessage[]): Promise<string> {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemText }] },
+        contents: messages.map((message) => ({
+          role: message.role === "assistant" ? "model" : "user",
+          parts: [{ text: message.content }],
+        })),
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 700,
+        },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Gemini returned ${response.status}: ${detail.slice(0, 300)}`);
+  }
+
+  const data = await response.json().catch(() => null);
+  const parts = data?.candidates?.[0]?.content?.parts;
+  const reply = Array.isArray(parts)
+    ? parts.map((part: { text?: unknown }) => (typeof part?.text === "string" ? part.text : "")).join("").trim()
+    : "";
+  if (!reply) throw new Error("Gemini returned an empty reply");
+  return reply;
+}
+
+async function askGroq(apiKey: string, systemText: string, messages: ChatMessage[]): Promise<string> {
+  const response = await fetch(GROQ_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      messages: [
+        { role: "system", content: systemText },
+        ...messages.map((message) => ({ role: message.role, content: message.content })),
+      ],
+      temperature: 0.3,
+      max_completion_tokens: 700,
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Groq returned ${response.status}: ${detail.slice(0, 300)}`);
+  }
+
+  const data = await response.json().catch(() => null);
+  const content = data?.choices?.[0]?.message?.content;
+  const reply = typeof content === "string" ? content.trim() : "";
+  if (!reply) throw new Error("Groq returned an empty reply");
+  return reply;
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
   if (!isAllowedOrigin(request)) return jsonResponse({ error: "Forbidden" }, 403);
 
-  const apiKey = Deno.env.get("GEMINI_API_KEY") || "";
-  if (!apiKey) {
+  const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
+  const groqKey = Deno.env.get("GROQ_API_KEY") || "";
+  if (!geminiKey && !groqKey) {
     return jsonResponse({ error: "The AI assistant is not set up yet." }, 503);
   }
 
@@ -156,67 +226,26 @@ Deno.serve(async (request) => {
     "----- KNOWLEDGE FILE END -----",
   ].filter((line, index) => line || index === 2).join("\n");
 
-  const contents = messages.map((message) => ({
-    role: message.role === "assistant" ? "model" : "user",
-    parts: [{ text: message.content }],
-  }));
+  // Try Gemini first, then Groq if Gemini is missing, busy or failing.
+  const providers: Array<{ name: string; ask: () => Promise<string> }> = [];
+  if (geminiKey) providers.push({ name: "Gemini", ask: () => askGemini(geminiKey, systemText, messages) });
+  if (groqKey) providers.push({ name: "Groq", ask: () => askGroq(groqKey, systemText, messages) });
 
-  let geminiResponse: Response;
-  try {
-    geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${
-        encodeURIComponent(DEFAULT_MODEL)
-      }:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemText }] },
-          contents,
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: 700,
-          },
-        }),
-      },
-    );
-  } catch (error) {
-    console.error("AI request failed:", error);
-    await sendDiscordFailure("AI assistant request failed", [
-      { name: "Page", value: page || "—" },
-      { name: "Error", value: String(error).slice(0, 400) },
-    ]);
-    return jsonResponse({ error: "The AI assistant is unavailable right now. Please try again later." }, 502);
-  }
-
-  if (!geminiResponse.ok) {
-    const detail = await geminiResponse.text().catch(() => "");
-    console.error(`AI service error ${geminiResponse.status}:`, detail.slice(0, 500));
-    if (geminiResponse.status === 429) {
-      return jsonResponse({ error: "The AI assistant is busy right now. Please try again in a moment." }, 503);
+  const failures: string[] = [];
+  for (const provider of providers) {
+    try {
+      const reply = await provider.ask();
+      return jsonResponse({ reply }, 200);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`${provider.name} AI request failed:`, message);
+      failures.push(`${provider.name}: ${message.slice(0, 200)}`);
     }
-    await sendDiscordFailure("AI assistant service error", [
-      { name: "Page", value: page || "—" },
-      { name: "Status", value: String(geminiResponse.status) },
-      { name: "Detail", value: detail.slice(0, 400) || "—" },
-    ]);
-    return jsonResponse({ error: "The AI assistant is unavailable right now. Please try again later." }, 502);
   }
 
-  const data = await geminiResponse.json().catch(() => null);
-  const parts = data?.candidates?.[0]?.content?.parts;
-  const reply = Array.isArray(parts)
-    ? parts.map((part: { text?: unknown }) => (typeof part?.text === "string" ? part.text : "")).join("").trim()
-    : "";
-
-  if (!reply) {
-    return jsonResponse({
-      reply: "Sorry, I could not answer that. Please call 9632 6039 or email langnuonggroup.sg@gmail.com.",
-    });
-  }
-
-  return jsonResponse({ reply }, 200);
+  await sendDiscordFailure("AI assistant unavailable on all providers", [
+    { name: "Page", value: page || "—" },
+    { name: "Errors", value: failures.join("\n").slice(0, 900) || "—" },
+  ]);
+  return jsonResponse({ error: "The AI assistant is unavailable right now. Please try again later." }, 502);
 });
