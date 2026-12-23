@@ -56,7 +56,6 @@
     'font:700 .78rem/1 "Gilroy",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}' +
     '.ln-ai-send:hover{background:#e8c04a}' +
     '.ln-ai-send:disabled,.ln-ai-input:disabled{opacity:.6;cursor:default}' +
-    '.ln-ai-note{margin:0;padding:0 10px 8px;font-size:.68rem;color:#777;text-align:center;background:#fff}' +
     '@media (max-width:520px){.ln-ai-btn{right:14px;bottom:14px;height:42px;padding:0 13px}' +
     '.ln-ai-panel{left:12px;right:12px;bottom:68px;width:auto;max-width:none;' +
     'height:min(460px,calc(100vh - 96px))}}';
@@ -170,7 +169,7 @@
 
     var head = el('div', 'ln-ai-head');
     var title = el('h2', 'ln-ai-title', 'Lang Nuong Assistant');
-    title.appendChild(el('span', null, 'Ask about hours, menus and bookings'));
+    title.appendChild(el('span', null, 'Use this to ask about questions'));
     var close = el('button', 'ln-ai-close', '\u00d7');
     close.type = 'button';
     close.setAttribute('aria-label', 'Close AI assistant');
@@ -207,8 +206,6 @@
     form.appendChild(input);
     form.appendChild(send);
 
-    var note = el('p', 'ln-ai-note', 'AI can make mistakes. Call 9632 6039 for urgent help.');
-
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       sendQuestion(input.value);
@@ -217,7 +214,6 @@
     panel.appendChild(head);
     panel.appendChild(messages);
     panel.appendChild(form);
-    panel.appendChild(note);
 
     function open() {
       panel.hidden = false;

@@ -126,7 +126,7 @@ Deno.serve(async (request) => {
 
   const apiKey = Deno.env.get("GEMINI_API_KEY") || "";
   if (!apiKey) {
-    return jsonResponse({ error: "The AI assistant is not set up yet. Please call 9632 6039." }, 503);
+    return jsonResponse({ error: "The AI assistant is not set up yet." }, 503);
   }
 
   const id = clientId(request);
