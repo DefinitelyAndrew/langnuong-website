@@ -1,0 +1,248 @@
+/* Small AI assistant button for every public page.
+ *
+ * Shows a round "AI" button in the bottom-right corner. Opening it shows a
+ * small chat panel. Questions go to the ai-assistant Edge Function, which
+ * holds the AI key and reads the site knowledge file (ai-knowledge.md).
+ * The chat is kept in memory only and is cleared when the page reloads.
+ */
+(function () {
+  if (window.__lnAiLoaded) return;
+  window.__lnAiLoaded = true;
+
+  var ENDPOINT = 'https://egggnxmzxbqdsqqlnvig.supabase.co/functions/v1/ai-assistant';
+  var MAX_HISTORY = 10;
+
+  var STYLES =
+    '.ln-ai-btn{position:fixed;right:20px;bottom:20px;z-index:99980;display:inline-flex;' +
+    'align-items:center;justify-content:center;gap:6px;height:46px;padding:0 15px;border:0;' +
+    'border-radius:999px;background:#143a22;color:#f6d879;font:700 13px/1 Arial,Helvetica,sans-serif;' +
+    'letter-spacing:.08em;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.28);' +
+    'transition:transform .15s,background .2s}' +
+    '.ln-ai-btn:hover{background:#1e5631;transform:translateY(-1px)}' +
+    '.ln-ai-btn:focus-visible{outline:2px solid #f6d879;outline-offset:3px}' +
+    '.ln-ai-btn svg{width:16px;height:16px;fill:currentColor;flex:0 0 auto}' +
+    '.ln-ai-panel{position:fixed;right:20px;bottom:78px;z-index:99981;width:340px;' +
+    'max-width:calc(100vw - 24px);height:min(480px,calc(100vh - 110px));display:flex;' +
+    'flex-direction:column;background:#fff;border:1px solid #e5e0d8;border-radius:14px;' +
+    'overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.28);' +
+    'font-family:"Gilroy","Be Vietnam Pro",Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222}' +
+    '.ln-ai-panel[hidden]{display:none}' +
+    '.ln-ai-head{display:flex;align-items:center;justify-content:space-between;gap:10px;' +
+    'padding:11px 12px 11px 14px;background:#143a22;color:#fff}' +
+    '.ln-ai-title{margin:0;font-size:.92rem;font-weight:700;letter-spacing:.02em;color:#fff}' +
+    '.ln-ai-title span{display:block;margin-top:2px;font-size:.7rem;font-weight:400;color:#f6d879}' +
+    '.ln-ai-close{width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#fff;' +
+    'font:400 22px/1 Arial,Helvetica,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
+    '.ln-ai-close:hover{background:rgba(255,255,255,.16)}' +
+    '.ln-ai-close:focus-visible{outline:2px solid #f6d879;outline-offset:1px}' +
+    '.ln-ai-messages{flex:1 1 auto;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;' +
+    'gap:9px;background:#faf6ef}' +
+    '.ln-ai-msg{max-width:86%;padding:8px 11px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}' +
+    '.ln-ai-msg--bot{align-self:flex-start;background:#fff;border:1px solid #e5e0d8;' +
+    'border-radius:12px 12px 12px 4px;color:#222}' +
+    '.ln-ai-msg--user{align-self:flex-end;background:#1e5631;color:#fff;border-radius:12px 12px 4px 12px}' +
+    '.ln-ai-msg--error{align-self:flex-start;background:#fdf0ec;border:1px solid #f0c9bf;color:#8c2a1a;' +
+    'border-radius:12px 12px 12px 4px}' +
+    '.ln-ai-suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}' +
+    '.ln-ai-chip{border:1px solid #d9c9a5;background:#fff;color:#492200;border-radius:999px;' +
+    'padding:6px 10px;font:inherit;font-size:.78rem;cursor:pointer}' +
+    '.ln-ai-chip:hover{background:#fdf3d6}' +
+    '.ln-ai-chip:focus-visible{outline:2px solid #f6d879;outline-offset:1px}' +
+    '.ln-ai-form{display:flex;gap:8px;padding:10px;border-top:1px solid #e5e0d8;background:#fff}' +
+    '.ln-ai-input{flex:1 1 auto;min-width:0;padding:9px 11px;border:1px solid #cfc7bb;border-radius:8px;' +
+    'font:inherit;font-size:.88rem;color:#222;background:#fff}' +
+    '.ln-ai-input:focus{outline:2px solid #f6d879;outline-offset:1px;border-color:#492200}' +
+    '.ln-ai-send{flex:0 0 auto;padding:0 14px;border:0;border-radius:8px;background:#f6d879;color:#311700;' +
+    'font:700 .78rem/1 "Gilroy",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}' +
+    '.ln-ai-send:hover{background:#e8c04a}' +
+    '.ln-ai-send:disabled,.ln-ai-input:disabled{opacity:.6;cursor:default}' +
+    '.ln-ai-note{margin:0;padding:0 10px 8px;font-size:.68rem;color:#777;text-align:center;background:#fff}' +
+    '@media (max-width:520px){.ln-ai-btn{right:14px;bottom:14px;height:42px;padding:0 13px}' +
+    '.ln-ai-panel{left:12px;right:12px;bottom:68px;width:auto;max-width:none;' +
+    'height:min(460px,calc(100vh - 96px))}}';
+
+  var SPARKLE =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1L12 2.5zm7.4 12.1l.9 2.7 2.7.9-2.7.9-.9 2.7-.9-2.7-2.7-.9 2.7-.9.9-2.7z"/></svg>';
+
+  var history = [];
+  var busy = false;
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function addMessage(role, text, extraClass) {
+    var box = document.getElementById('lnAiMessages');
+    var bubble = el('div', 'ln-ai-msg ln-ai-msg--' + role + (extraClass ? ' ' + extraClass : ''), text);
+    box.appendChild(bubble);
+    box.scrollTop = box.scrollHeight;
+    return bubble;
+  }
+
+  function setBusy(state) {
+    busy = state;
+    var input = document.getElementById('lnAiInput');
+    var send = document.getElementById('lnAiSend');
+    if (input) input.disabled = state;
+    if (send) send.disabled = state;
+  }
+
+  function sendQuestion(text) {
+    var question = String(text || '').trim();
+    if (!question || busy) return;
+
+    var chips = document.getElementById('lnAiSuggest');
+    if (chips) chips.remove();
+
+    history.push({ role: 'user', content: question.slice(0, 1000) });
+    addMessage('user', question);
+
+    var input = document.getElementById('lnAiInput');
+    input.value = '';
+    setBusy(true);
+    var thinking = addMessage('bot', 'Thinking…');
+
+    fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        page: window.location.pathname + window.location.search,
+        title: document.title,
+        messages: history.slice(-MAX_HISTORY)
+      })
+    })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          return { ok: response.ok, status: response.status, data: data };
+        });
+      })
+      .then(function (result) {
+        if (thinking.parentNode) thinking.remove();
+        if (result.ok && result.data && typeof result.data.reply === 'string' && result.data.reply.trim()) {
+          var reply = result.data.reply.trim();
+          history.push({ role: 'assistant', content: reply });
+          addMessage('bot', reply);
+        } else {
+          // Drop the failed turn so the next question starts clean.
+          history.pop();
+          var message = (result.data && typeof result.data.error === 'string' && result.data.error) ||
+            'Sorry, the assistant is not available right now. Please call 9632 6039.';
+          addMessage('bot', message, 'ln-ai-msg--error');
+        }
+      })
+      .catch(function () {
+        if (thinking.parentNode) thinking.remove();
+        history.pop();
+        addMessage('bot', 'Sorry, the assistant is not available right now. Please call 9632 6039.', 'ln-ai-msg--error');
+      })
+      .then(function () {
+        setBusy(false);
+        var field = document.getElementById('lnAiInput');
+        if (field && !document.getElementById('lnAiPanel').hidden) field.focus();
+      });
+  }
+
+  function build() {
+    var style = document.createElement('style');
+    style.textContent = STYLES;
+    document.head.appendChild(style);
+
+    var button = el('button', 'ln-ai-btn');
+    button.id = 'lnAiButton';
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Open AI assistant');
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', 'lnAiPanel');
+    button.innerHTML = SPARKLE + '<span>AI</span>';
+
+    var panel = el('section', 'ln-ai-panel');
+    panel.id = 'lnAiPanel';
+    panel.hidden = true;
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Lang Nuong Vietnam AI assistant');
+
+    var head = el('div', 'ln-ai-head');
+    var title = el('h2', 'ln-ai-title', 'Lang Nuong Assistant');
+    title.appendChild(el('span', null, 'Ask about hours, menus and bookings'));
+    var close = el('button', 'ln-ai-close', '\u00d7');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close AI assistant');
+    head.appendChild(title);
+    head.appendChild(close);
+
+    var messages = el('div', 'ln-ai-messages');
+    messages.id = 'lnAiMessages';
+    messages.setAttribute('aria-live', 'polite');
+    addMessage('bot', 'Hi! Ask me about our restaurants, opening hours, menus or booking a table.');
+
+    var suggest = el('div', 'ln-ai-suggest');
+    suggest.id = 'lnAiSuggest';
+    var chips = ['Opening hours', 'Where are you located?', 'How do I book a table?'];
+    chips.forEach(function (label) {
+      var chip = el('button', 'ln-ai-chip', label);
+      chip.type = 'button';
+      chip.addEventListener('click', function () { sendQuestion(label); });
+      suggest.appendChild(chip);
+    });
+    messages.appendChild(suggest);
+
+    var form = el('form', 'ln-ai-form');
+    var input = el('input', 'ln-ai-input');
+    input.id = 'lnAiInput';
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.maxLength = 500;
+    input.placeholder = 'Type your question…';
+    input.setAttribute('aria-label', 'Your question');
+    var send = el('button', 'ln-ai-send', 'Send');
+    send.id = 'lnAiSend';
+    send.type = 'submit';
+    form.appendChild(input);
+    form.appendChild(send);
+
+    var note = el('p', 'ln-ai-note', 'AI can make mistakes. Call 9632 6039 for urgent help.');
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      sendQuestion(input.value);
+    });
+
+    panel.appendChild(head);
+    panel.appendChild(messages);
+    panel.appendChild(form);
+    panel.appendChild(note);
+
+    function open() {
+      panel.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      button.setAttribute('aria-label', 'Close AI assistant');
+      setTimeout(function () { input.focus(); }, 0);
+    }
+    function shut() {
+      panel.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', 'Open AI assistant');
+      button.focus();
+    }
+
+    button.addEventListener('click', function () {
+      if (panel.hidden) open(); else shut();
+    });
+    close.addEventListener('click', shut);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !panel.hidden) shut();
+    });
+
+    document.body.appendChild(panel);
+    document.body.appendChild(button);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', build);
+  } else {
+    build();
+  }
+})();

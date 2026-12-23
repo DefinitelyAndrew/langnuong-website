@@ -25,7 +25,7 @@
     '<path d="M12 11v5.4"/><circle cx="12" cy="7.6" r=".9" fill="currentColor" stroke="none"/></svg>';
 
   var STYLES =
-    '.ln-status-banners{position:fixed;right:20px;bottom:20px;z-index:99990;display:flex;' +
+    '.ln-status-banners{position:fixed;right:20px;bottom:92px;z-index:99990;display:flex;' +
     'flex-direction:column;gap:12px;width:360px;max-width:calc(100vw - 40px);pointer-events:none}' +
     '.ln-status-card{pointer-events:auto;position:relative;display:flex;gap:14px;' +
     'padding:18px 46px 18px 18px;border-radius:10px;color:#fff;' +
@@ -52,7 +52,7 @@
     '.ln-status-close:hover{background:rgba(255,255,255,.18)}' +
     '.ln-status-link:focus-visible,.ln-status-mute:focus-visible,.ln-status-close:focus-visible' +
     '{outline:2px solid #fff;outline-offset:2px}' +
-    '@media (max-width:640px){.ln-status-banners{left:12px;right:12px;bottom:12px;width:auto;' +
+    '@media (max-width:640px){.ln-status-banners{left:12px;right:12px;bottom:82px;width:auto;' +
     'max-width:none}.ln-status-card{padding:16px 44px 16px 16px}.ln-status-title{font-size:.97rem}}';
 
   function readCookie(name) {
