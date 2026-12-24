@@ -225,36 +225,42 @@ so the workflow is not needed there.
 
 The small **Need Help?** button on each public page opens a chat panel. The page sends
 the visitor's questions to the `ai-assistant` Edge Function, which holds the AI
-key and calls the Google Gemini API, with Groq as a backup. If Gemini is
-missing, busy or failing, the same question is sent to Groq. The assistant reads
-its facts and instructions from `ai-knowledge.md` in the website repository, so
+keys and asks several AI providers at the same time: Google Gemini Flash models,
+Groq and NVIDIA free endpoints. The first reply wins. The assistant reads its
+facts and instructions from `ai-knowledge.md` in the website repository, so
 edits there change its answers without a redeploy (GitHub Pages takes about a
 minute to publish the file).
 
 1. Create a Gemini API key at <https://aistudio.google.com/apikey> (the free
    tier is enough for a small restaurant site).
-2. Optional backup: create a Groq API key at <https://console.groq.com/keys>
-   (also free to start).
-3. Add the Edge Function secrets in **Project Settings → Edge Functions →
+2. Optional: create a Groq API key at <https://console.groq.com/keys>
+   (free to start).
+3. Optional: create an NVIDIA API key at
+   <https://build.nvidia.com/settings/api-keys>. NVIDIA calls use the free
+   endpoints listed at <https://build.nvidia.com/explore/discover>.
+4. Add the Edge Function secrets in **Project Settings → Edge Functions →
    Secrets**:
 
 | Name | Value |
 |---|---|
 | `GEMINI_API_KEY` | Gemini API key |
-| `GROQ_API_KEY` | Groq API key (optional backup) |
+| `GROQ_API_KEY` | Groq API key (optional) |
+| `NVIDIA_API_KEY` | NVIDIA API key (optional, free endpoints only) |
 
 Optional secrets: `GEMINI_MODEL` (defaults to `gemini-3.8-flash`; accepts a
-comma-separated list), `GROQ_MODEL` (defaults to `openai/gpt-oss-20b`) and
-`AI_KNOWLEDGE_URL` (defaults to the published GitHub Pages copy of
-`ai-knowledge.md`). At least one of `GEMINI_API_KEY` or `GROQ_API_KEY` is
-needed. The function uses Gemini Flash models only. It asks `gemini-3.8-flash`,
-`gemini-3.6-flash`, `gemini-3.5-flash-lite` and Groq at the same time, and uses
-the first reply. A slow or busy model therefore does not add to the wait. The
-whole wait is capped at 15 seconds. If every provider fails or times out, the
-chat shows a failed message with a **Try again** button. Web addresses in a
-reply are shown as clickable links.
+comma-separated list), `GROQ_MODEL` (defaults to `openai/gpt-oss-20b`),
+`NVIDIA_MODEL` (defaults to `nvidia/nemotron-3.5-lightning-30b-a3b` and
+`z-ai/glm-5.3-flash`; accepts a comma-separated list) and `AI_KNOWLEDGE_URL`
+(defaults to the published GitHub Pages copy of `ai-knowledge.md`). At least
+one API key is needed. The function asks `gemini-3.8-flash`, `gemini-3.6-flash`,
+`gemini-3.5-flash-lite`, Groq, `nvidia/nemotron-3.5-lightning-30b-a3b` and
+`z-ai/glm-5.3-flash` at the same time, and uses the first reply. A slow or busy
+model therefore does not add to the wait. The whole wait is capped at 15
+seconds. If every provider fails or times out, the chat shows a failed message
+with a **Try again** button. Web addresses in a reply are shown as clickable
+links.
 
-4. Deploy the function:
+5. Deploy the function:
 
 ```sh
 supabase functions deploy ai-assistant --no-verify-jwt
