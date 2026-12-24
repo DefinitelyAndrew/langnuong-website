@@ -51,6 +51,21 @@ function envModels(name: string, defaults: string[]): string[] {
     ]),
   ];
 }
+// Key secrets can hold several keys, separated by commas. Each question uses the next key.
+function envKeys(name: string): string[] {
+  return [
+    ...new Set(
+      (Deno.env.get(name) || "").split(",").map((key) => key.trim()).filter(Boolean),
+    ),
+  ];
+}
+const keyCounters = new Map<string, number>();
+function nextKey(name: string, keys: string[]): string {
+  if (!keys.length) return "";
+  const count = keyCounters.get(name) || 0;
+  keyCounters.set(name, count + 1);
+  return keys[count % keys.length];
+}
 const SAMBANOVA_URL = "https://api.sambanova.ai/v1/chat/completions";
 const SAMBANOVA_MODELS = envModels("SAMBANOVA_MODEL", ["gpt-oss-120b"]);
 const COHERE_URL = "https://api.cohere.ai/compatibility/v1/chat/completions";
@@ -359,21 +374,31 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
   if (!isAllowedOrigin(request)) return jsonResponse({ error: "Forbidden" }, 403);
 
-  const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
-  const groqKey = Deno.env.get("GROQ_API_KEY") || "";
-  const nvidiaKey = Deno.env.get("NVIDIA_API_KEY") || "";
-  const openrouterKey = Deno.env.get("OPENROUTER_API_KEY") || "";
-  const sambanovaKey = Deno.env.get("SAMBANOVA_API_KEY") || "";
-  const cohereKey = Deno.env.get("COHERE_API_KEY") || "";
-  const zaiKey = Deno.env.get("ZAI_API_KEY") || "";
-  const cloudflareToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || "";
-  const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "";
-  const cloudflareReady = Boolean(cloudflareToken && cloudflareAccount);
+  const geminiKeys = envKeys("GEMINI_API_KEY");
+  const groqKeys = envKeys("GROQ_API_KEY");
+  const nvidiaKeys = envKeys("NVIDIA_API_KEY");
+  const openrouterKeys = envKeys("OPENROUTER_API_KEY");
+  const sambanovaKeys = envKeys("SAMBANOVA_API_KEY");
+  const cohereKeys = envKeys("COHERE_API_KEY");
+  const zaiKeys = envKeys("ZAI_API_KEY");
+  const cloudflareTokens = envKeys("CLOUDFLARE_API_TOKEN");
+  const cloudflareAccount = (Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "").trim();
+  const cloudflareReady = Boolean(cloudflareTokens.length && cloudflareAccount);
   if (
-    !geminiKey && !groqKey && !nvidiaKey && !openrouterKey && !sambanovaKey && !cohereKey && !zaiKey && !cloudflareReady
+    !geminiKeys.length && !groqKeys.length && !nvidiaKeys.length && !openrouterKeys.length &&
+    !sambanovaKeys.length && !cohereKeys.length && !zaiKeys.length && !cloudflareReady
   ) {
     return jsonResponse({ error: "The assistant is not set up yet." }, 503);
   }
+
+  const geminiKey = nextKey("gemini", geminiKeys);
+  const groqKey = nextKey("groq", groqKeys);
+  const nvidiaKey = nextKey("nvidia", nvidiaKeys);
+  const openrouterKey = nextKey("openrouter", openrouterKeys);
+  const sambanovaKey = nextKey("sambanova", sambanovaKeys);
+  const cohereKey = nextKey("cohere", cohereKeys);
+  const zaiKey = nextKey("zai", zaiKeys);
+  const cloudflareToken = nextKey("cloudflare", cloudflareTokens);
 
   const id = clientId(request);
   if (isRateLimited(id)) {

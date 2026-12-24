@@ -251,7 +251,9 @@ minute to publish the file).
    Cloudflare Workers AI at <https://dash.cloudflare.com/?to=/:account/ai/workers-ai>
    (10,000 free units a day; needs an account ID and an API token).
 6. Add the Edge Function secrets in **Project Settings → Edge Functions →
-   Secrets**:
+   Secrets**. Every `*_API_KEY` secret can hold one key, or several keys
+   separated by commas. When it holds several, each question uses the next key
+   (round-robin). `CLOUDFLARE_ACCOUNT_ID` stays one value.
 
 | Name | Value |
 |---|---|
