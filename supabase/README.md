@@ -242,7 +242,15 @@ minute to publish the file).
    OpenRouter calls use free model variants only (IDs ending in `:free`).
    Without bought credits, OpenRouter allows 20 requests per minute and 50 per
    day, so the default list has one free model.
-5. Add the Edge Function secrets in **Project Settings → Edge Functions →
+5. Optional free providers from
+   <https://github.com/OuterSpacee/free-ai-apis>: SambaNova key at
+   <https://cloud.sambanova.ai> (free tier: 20 requests per day for
+   `gpt-oss-120b`), Cohere trial key at <https://dashboard.cohere.com/api-keys>
+   (1,000 calls a month; trial keys are for evaluation), Z.ai key at
+   <https://z.ai/manage-apikey/apikey-list> (free `glm-4.7-flash`), and
+   Cloudflare Workers AI at <https://dash.cloudflare.com/?to=/:account/ai/workers-ai>
+   (10,000 free units a day; needs an account ID and an API token).
+6. Add the Edge Function secrets in **Project Settings → Edge Functions →
    Secrets**:
 
 | Name | Value |
@@ -251,23 +259,31 @@ minute to publish the file).
 | `GROQ_API_KEY` | Groq API key (optional) |
 | `NVIDIA_API_KEY` | NVIDIA API key (optional, free endpoints only) |
 | `OPENROUTER_API_KEY` | OpenRouter API key (optional, free models only) |
+| `SAMBANOVA_API_KEY` | SambaNova API key (optional, free model only) |
+| `COHERE_API_KEY` | Cohere trial API key (optional) |
+| `ZAI_API_KEY` | Z.ai API key (optional, free model only) |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare Workers AI API token (optional) |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID (needed with the token) |
 
 Optional secrets: `GEMINI_MODEL` (defaults to `gemini-3.8-flash`; accepts a
 comma-separated list), `GROQ_MODEL` (defaults to `openai/gpt-oss-20b`),
 `NVIDIA_MODEL` (defaults to `nvidia/nemotron-3.5-lightning-30b-a3b` and
 `z-ai/glm-5.3-flash`; accepts a comma-separated list), `OPENROUTER_MODEL`
 (defaults to `nvidia/nemotron-3.5-lightning:free`; accepts a comma-separated
-list) and `AI_KNOWLEDGE_URL` (defaults to the published GitHub Pages copy of
-`ai-knowledge.md`). At least one API key is needed. The function asks
-`gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, Groq,
-`nvidia/nemotron-3.5-lightning-30b-a3b`, `z-ai/glm-5.3-flash` and
-`nvidia/nemotron-3.5-lightning:free` (OpenRouter) at the same time, and uses
-the first reply. A slow or busy model therefore does not add to the wait. The
-whole wait is capped at 15 seconds. If every provider fails or times out, the
-chat shows a failed message with a **Try again** button. Web addresses in a
-reply are shown as clickable links.
+list), `SAMBANOVA_MODEL` (defaults to `gpt-oss-120b`), `COHERE_MODEL`
+(defaults to `command-a-03-2025`), `ZAI_MODEL` (defaults to `glm-4.7-flash`),
+`CLOUDFLARE_MODEL` (defaults to `@cf/zai-org/glm-4.7-flash`) and
+`AI_KNOWLEDGE_URL` (defaults to the published GitHub Pages copy of
+`ai-knowledge.md`). At least one API key is needed. The function asks every
+configured provider at the same time, and uses the first reply. A slow or busy
+model therefore does not add to the wait. The whole wait is capped at 15
+seconds. If every provider fails or times out, the chat shows a failed message
+with a **Try again** button. Web addresses in a reply are shown as clickable
+links. Providers from that list that need a card, a paid plan, credits or a
+browser sign-in (Cerebras, Mistral, Hugging Face, Together, Fireworks,
+DeepInfra, Novita, AIML API, Puter, Kado, local Ollama/LM Studio) are not used.
 
-6. Deploy the function:
+7. Deploy the function:
 
 ```sh
 supabase functions deploy ai-assistant --no-verify-jwt

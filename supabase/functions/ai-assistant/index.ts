@@ -42,6 +42,14 @@ const OPENROUTER_MODELS = [
   ]),
 ];
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+// Free tiers from https://github.com/OuterSpacee/free-ai-apis (OpenAI-compatible)
+const SAMBANOVA_URL = "https://api.sambanova.ai/v1/chat/completions";
+const SAMBANOVA_MODEL = Deno.env.get("SAMBANOVA_MODEL") || "gpt-oss-120b";
+const COHERE_URL = "https://api.cohere.ai/compatibility/v1/chat/completions";
+const COHERE_MODEL = Deno.env.get("COHERE_MODEL") || "command-a-03-2025";
+const ZAI_URL = "https://api.z.ai/api/paas/v4/chat/completions";
+const ZAI_MODEL = Deno.env.get("ZAI_MODEL") || "glm-4.7-flash";
+const CLOUDFLARE_MODEL = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash";
 const KNOWLEDGE_CACHE_MS = 120000;
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_CHARS = 1500;
@@ -302,6 +310,42 @@ async function askOpenRouter(
   return reply;
 }
 
+async function askOpenAiCompatible(
+  label: string,
+  url: string,
+  headers: Record<string, string>,
+  model: string,
+  systemText: string,
+  messages: ChatMessage[],
+  signal: AbortSignal,
+): Promise<string> {
+  const response = await fetch(url, {
+    method: "POST",
+    signal,
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemText },
+        ...messages.map((message) => ({ role: message.role, content: message.content })),
+      ],
+      temperature: 0.3,
+      max_tokens: 700,
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`${label} returned ${response.status}: ${detail.slice(0, 300)}`);
+  }
+
+  const data = await response.json().catch(() => null);
+  const content = data?.choices?.[0]?.message?.content;
+  const reply = typeof content === "string" ? content.trim() : "";
+  if (!reply) throw new Error(`${label} returned an empty reply`);
+  return reply;
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
@@ -311,7 +355,15 @@ Deno.serve(async (request) => {
   const groqKey = Deno.env.get("GROQ_API_KEY") || "";
   const nvidiaKey = Deno.env.get("NVIDIA_API_KEY") || "";
   const openrouterKey = Deno.env.get("OPENROUTER_API_KEY") || "";
-  if (!geminiKey && !groqKey && !nvidiaKey && !openrouterKey) {
+  const sambanovaKey = Deno.env.get("SAMBANOVA_API_KEY") || "";
+  const cohereKey = Deno.env.get("COHERE_API_KEY") || "";
+  const zaiKey = Deno.env.get("ZAI_API_KEY") || "";
+  const cloudflareToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || "";
+  const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "";
+  const cloudflareReady = Boolean(cloudflareToken && cloudflareAccount);
+  if (
+    !geminiKey && !groqKey && !nvidiaKey && !openrouterKey && !sambanovaKey && !cohereKey && !zaiKey && !cloudflareReady
+  ) {
     return jsonResponse({ error: "The assistant is not set up yet." }, 503);
   }
 
@@ -372,6 +424,66 @@ Deno.serve(async (request) => {
         ask: (signal) => askOpenRouter(openrouterKey, model, systemText, messages, signal),
       });
     }
+  }
+  if (sambanovaKey) {
+    providers.push({
+      name: `SambaNova (${SAMBANOVA_MODEL})`,
+      ask: (signal) =>
+        askOpenAiCompatible(
+          `SambaNova (${SAMBANOVA_MODEL})`,
+          SAMBANOVA_URL,
+          { Authorization: `Bearer ${sambanovaKey}` },
+          SAMBANOVA_MODEL,
+          systemText,
+          messages,
+          signal,
+        ),
+    });
+  }
+  if (cohereKey) {
+    providers.push({
+      name: `Cohere (${COHERE_MODEL})`,
+      ask: (signal) =>
+        askOpenAiCompatible(
+          `Cohere (${COHERE_MODEL})`,
+          COHERE_URL,
+          { Authorization: `Bearer ${cohereKey}` },
+          COHERE_MODEL,
+          systemText,
+          messages,
+          signal,
+        ),
+    });
+  }
+  if (zaiKey) {
+    providers.push({
+      name: `Z.ai (${ZAI_MODEL})`,
+      ask: (signal) =>
+        askOpenAiCompatible(
+          `Z.ai (${ZAI_MODEL})`,
+          ZAI_URL,
+          { Authorization: `Bearer ${zaiKey}` },
+          ZAI_MODEL,
+          systemText,
+          messages,
+          signal,
+        ),
+    });
+  }
+  if (cloudflareReady) {
+    providers.push({
+      name: `Cloudflare (${CLOUDFLARE_MODEL})`,
+      ask: (signal) =>
+        askOpenAiCompatible(
+          `Cloudflare (${CLOUDFLARE_MODEL})`,
+          `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cloudflareAccount)}/ai/v1/chat/completions`,
+          { Authorization: `Bearer ${cloudflareToken}` },
+          CLOUDFLARE_MODEL,
+          systemText,
+          messages,
+          signal,
+        ),
+    });
   }
 
   const controllers = providers.map(() => new AbortController());
