@@ -31,6 +31,7 @@ const MAX_MESSAGE_CHARS = 1500;
 const MAX_TOTAL_CHARS = 8000;
 const RATE_LIMIT_MAX = 20;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const PROVIDER_TIMEOUT_MS = 15000;
 
 const FALLBACK_KNOWLEDGE = `# Lang Nuong Vietnam
 
@@ -138,6 +139,7 @@ async function askGemini(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey,
@@ -173,6 +175,7 @@ async function askGemini(
 async function askGroq(apiKey: string, systemText: string, messages: ChatMessage[]): Promise<string> {
   const response = await fetch(GROQ_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
@@ -208,7 +211,7 @@ Deno.serve(async (request) => {
   const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
   const groqKey = Deno.env.get("GROQ_API_KEY") || "";
   if (!geminiKey && !groqKey) {
-    return jsonResponse({ error: "The AI assistant is not set up yet." }, 503);
+    return jsonResponse({ error: "The assistant is not set up yet." }, 503);
   }
 
   const id = clientId(request);
@@ -253,7 +256,8 @@ Deno.serve(async (request) => {
       const reply = await provider.ask();
       return jsonResponse({ reply }, 200);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+      const message = timedOut ? "No reply within 15 seconds" : error instanceof Error ? error.message : String(error);
       console.error(`${provider.name} AI request failed:`, message);
       failures.push(`${provider.name}: ${message.slice(0, 200)}`);
     }
@@ -263,5 +267,5 @@ Deno.serve(async (request) => {
     { name: "Page", value: page || "—" },
     { name: "Errors", value: failures.join("\n").slice(0, 900) || "—" },
   ]);
-  return jsonResponse({ error: "The AI assistant is unavailable right now. Please try again later." }, 502);
+  return jsonResponse({ error: "The assistant failed to reply. Please try again." }, 502);
 });

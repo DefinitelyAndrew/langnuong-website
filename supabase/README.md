@@ -223,7 +223,7 @@ so the workflow is not needed there.
 
 ## 11. Website AI assistant
 
-The small **AI** button on each public page opens a chat panel. The page sends
+The small **Need Help?** button on each public page opens a chat panel. The page sends
 the visitor's questions to the `ai-assistant` Edge Function, which holds the AI
 key and calls the Google Gemini API, with Groq as a backup. If Gemini is
 missing, busy or failing, the same question is sent to Groq. The assistant reads
@@ -249,7 +249,10 @@ comma-separated list), `GROQ_MODEL` (defaults to `openai/gpt-oss-20b`) and
 `ai-knowledge.md`). At least one of `GEMINI_API_KEY` or `GROQ_API_KEY` is
 needed. The function uses Gemini Flash models only: if `gemini-3.8-flash` is
 busy or fails, it tries `gemini-3.6-flash` and then `gemini-3.5-flash-lite`
-before falling back to Groq.
+before falling back to Groq. Each provider gets 15 seconds to reply; when one
+times out or fails, the next one is tried. If all fail, the chat shows a failed
+message with a **Try again** button. Web addresses in a reply are shown as
+clickable links.
 
 4. Deploy the function:
 

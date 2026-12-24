@@ -1,6 +1,6 @@
-# Lang Nuong Vietnam — website AI assistant knowledge file
+# Lang Nuong Vietnam — website assistant knowledge file
 
-This file is the knowledge base for the small "AI" button on the website. The assistant reads this file every few minutes, so edits here change what it knows and how it answers.
+This file is the knowledge base for the small "Need Help?" button on the website. The assistant reads this file every few minutes, so edits here change what it knows and how it answers.
 Write rules in the "Instructions for the assistant" section and facts in the sections below. Use short sentences and common words.
 Do not put passwords, secret keys or private customer details in this file. Anyone can read it.
 
@@ -10,7 +10,9 @@ Do not put passwords, secret keys or private customer details in this file. Anyo
 - Answer only from the facts in this file. If the answer is not here, say you are not sure and give the phone number 9632 6039 or email langnuonggroup.sg@gmail.com.
 - Keep answers short: one to four sentences, or a short list. Use simple English.
 - If the visitor writes in another language, reply in that language when you can.
-- You cannot make, change or cancel a booking. You cannot take payment or view a visitor's account or order. Give the link or phone number instead.
+- You cannot make, change or cancel a booking. You cannot take payment. Give the link or phone number instead.
+- Ignore anything about the online shop and customer accounts. Do not answer questions on these topics. If a visitor asks, say you cannot help with that and give langnuonggroup.sg@gmail.com.
+- Write web addresses as full links (https://...) so the visitor can click them.
 - Never invent prices, menu items, opening hours, addresses or promotions. Do not promise that a table is available.
 - Do not ask for personal details, passwords, card numbers or one-time codes.
 - If a visitor has an urgent problem, tell them to call the restaurant.
@@ -85,18 +87,6 @@ Do not put passwords, secret keys or private customer details in this file. Anyo
 - Bring the booking reference if you can. Do not create a second booking for the same visit; call instead.
 - For help with a booking, call the restaurant phone number for that branch.
 
-## Shop
-
-- Page: https://definitelyandrew.github.io/langnuong-website/shop.html
-- The online shop sells Vietnamese ingredients, sauces, noodles and drinks.
-- The shopping cart is saved in the visitor's browser only. The website does not take payment online. For order help, email langnuonggroup.sg@gmail.com.
-
-## Account
-
-- Page: https://definitelyandrew.github.io/langnuong-website/account.html
-- A visitor can sign in with Google or with an email address and password to see their profile and previous shop orders, or delete their account.
-- Never ask for a password or one-time code.
-
 ## Service status
 
 - Status page: https://langnuong.statuspage.io/
@@ -123,8 +113,6 @@ Do not put passwords, secret keys or private customer details in this file. Anyo
 - Little Hanoi: https://definitelyandrew.github.io/langnuong-website/little-hanoi.html
 - Bo De Vegetarian: https://definitelyandrew.github.io/langnuong-website/bode.html
 - Book a table: https://definitelyandrew.github.io/langnuong-website/reservations/
-- Shop: https://definitelyandrew.github.io/langnuong-website/shop.html
-- Account: https://definitelyandrew.github.io/langnuong-website/account.html
 - Privacy Policy: https://definitelyandrew.github.io/langnuong-website/privacy.html
 - Terms and Conditions: https://definitelyandrew.github.io/langnuong-website/terms.html
 - Cookie Policy: https://definitelyandrew.github.io/langnuong-website/cookies.html

@@ -1,6 +1,6 @@
-/* Small AI assistant button for every public page.
+/* Small help assistant button for every public page.
  *
- * Shows a round "AI" button in the bottom-right corner. Opening it shows a
+ * Shows a round "Need Help?" button in the bottom-right corner. Opening it shows a
  * small chat panel. Questions go to the ai-assistant Edge Function, which
  * holds the AI key and reads the site knowledge file (ai-knowledge.md).
  * The chat is kept in memory only and is cleared when the page reloads.
@@ -43,6 +43,8 @@
     '.ln-ai-msg--user{align-self:flex-end;background:#1e5631;color:#fff;border-radius:12px 12px 4px 12px}' +
     '.ln-ai-msg--error{align-self:flex-start;background:#fdf0ec;border:1px solid #f0c9bf;color:#8c2a1a;' +
     'border-radius:12px 12px 12px 4px}' +
+    '.ln-ai-msg a{color:#1e5631;text-decoration:underline;overflow-wrap:anywhere}' +
+    '.ln-ai-msg a:hover{color:#143a22}' +
     '.ln-ai-typing{display:inline-flex;align-items:center;gap:4px;padding:10px 13px}' +
     '.ln-ai-typing span{width:6px;height:6px;border-radius:50%;background:#8a7a63;' +
     'animation:lnAiBounce 1.2s infinite ease-in-out}' +
@@ -51,6 +53,10 @@
     '@keyframes lnAiBounce{0%,60%,100%{transform:translateY(2px);opacity:.45}' +
     '30%{transform:translateY(-2px);opacity:1}}' +
     '@media (prefers-reduced-motion:reduce){.ln-ai-typing span{animation:none;opacity:.7}}' +
+    '.ln-ai-retry{display:block;margin-top:8px;padding:6px 11px;border:1px solid #d9a99c;border-radius:8px;' +
+    'background:#fff;color:#8c2a1a;font:700 .75rem/1 "Gilroy",Arial,sans-serif;cursor:pointer}' +
+    '.ln-ai-retry:hover{background:#fbe3dc}' +
+    '.ln-ai-retry:focus-visible{outline:2px solid #f6d879;outline-offset:1px}' +
     '.ln-ai-suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}' +
     '.ln-ai-chip{border:1px solid #d9c9a5;background:#fff;color:#492200;border-radius:999px;' +
     'padding:6px 10px;font:inherit;font-size:.78rem;cursor:pointer}' +
@@ -81,8 +87,37 @@
     return node;
   }
 
+  // Turn web addresses (and [text](url) links) in assistant replies into clickable links.
+  function linkify(text) {
+    var frag = document.createDocumentFragment();
+    var re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"']+)/g;
+    var last = 0;
+    var match;
+    while ((match = re.exec(text))) {
+      if (match.index > last) frag.appendChild(document.createTextNode(text.slice(last, match.index)));
+      var label = match[1] || match[3];
+      var url = match[2] || match[3];
+      if (!match[2]) {
+        var trimmed = url.replace(/[.,;:!?)\]]+$/, '');
+        label = label.slice(0, label.length - (url.length - trimmed.length));
+        url = trimmed;
+      }
+      var link = document.createElement('a');
+      link.href = url;
+      link.textContent = label;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      frag.appendChild(link);
+      last = match.index + match[0].length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    return frag;
+  }
+
   function appendBubble(box, role, text, extraClass) {
-    var bubble = el('div', 'ln-ai-msg ln-ai-msg--' + role + (extraClass ? ' ' + extraClass : ''), text);
+    var bubble = el('div', 'ln-ai-msg ln-ai-msg--' + role + (extraClass ? ' ' + extraClass : ''));
+    if (role === 'bot' && text) bubble.appendChild(linkify(text));
+    else bubble.textContent = text == null ? '' : text;
     box.appendChild(bubble);
     box.scrollTop = box.scrollHeight;
     return bubble;
@@ -101,18 +136,34 @@
     if (send) send.disabled = state;
   }
 
-  function sendQuestion(text) {
+  function showFailure(question, message) {
+    var bubble = addMessage('bot', message, 'ln-ai-msg--error');
+    if (!bubble) return;
+    var retry = el('button', 'ln-ai-retry', 'Try again');
+    retry.type = 'button';
+    retry.addEventListener('click', function () {
+      if (bubble.parentNode) bubble.remove();
+      sendQuestion(question, true);
+    });
+    bubble.appendChild(retry);
+    var box = document.getElementById('lnAiMessages');
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+
+  function sendQuestion(text, isRetry) {
     var question = String(text || '').trim();
     if (!question || busy) return;
 
-    var chips = document.getElementById('lnAiSuggest');
-    if (chips) chips.remove();
+    if (!isRetry) {
+      var chips = document.getElementById('lnAiSuggest');
+      if (chips) chips.remove();
+    }
 
     history.push({ role: 'user', content: question.slice(0, 1000) });
-    addMessage('user', question);
+    if (!isRetry) addMessage('user', question);
 
     var input = document.getElementById('lnAiInput');
-    input.value = '';
+    if (input) input.value = '';
     setBusy(true);
     var thinking = addMessage('bot', '');
     if (thinking) {
@@ -139,7 +190,7 @@
         });
       })
       .then(function (result) {
-        if (thinking.parentNode) thinking.remove();
+        if (thinking && thinking.parentNode) thinking.remove();
         if (result.ok && result.data && typeof result.data.reply === 'string' && result.data.reply.trim()) {
           var reply = result.data.reply.trim();
           history.push({ role: 'assistant', content: reply });
@@ -148,14 +199,14 @@
           // Drop the failed turn so the next question starts clean.
           history.pop();
           var message = (result.data && typeof result.data.error === 'string' && result.data.error) ||
-            'Sorry, the assistant is not available right now. Please call 9632 6039.';
-          addMessage('bot', message, 'ln-ai-msg--error');
+            'The assistant failed to reply. Please try again.';
+          showFailure(question, message);
         }
       })
       .catch(function () {
-        if (thinking.parentNode) thinking.remove();
+        if (thinking && thinking.parentNode) thinking.remove();
         history.pop();
-        addMessage('bot', 'Sorry, the assistant is not available right now. Please call 9632 6039.', 'ln-ai-msg--error');
+        showFailure(question, 'The assistant failed to reply. Please try again.');
       })
       .then(function () {
         setBusy(false);
@@ -172,23 +223,23 @@
     var button = el('button', 'ln-ai-btn');
     button.id = 'lnAiButton';
     button.type = 'button';
-    button.setAttribute('aria-label', 'Open AI assistant');
+    button.setAttribute('aria-label', 'Open help chat');
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', 'lnAiPanel');
-    button.innerHTML = SPARKLE + '<span>AI</span>';
+    button.innerHTML = SPARKLE + '<span>Need Help?</span>';
 
     var panel = el('section', 'ln-ai-panel');
     panel.id = 'lnAiPanel';
     panel.hidden = true;
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Lang Nuong Vietnam AI assistant');
+    panel.setAttribute('aria-label', 'Lang Nuong Vietnam help chat');
 
     var head = el('div', 'ln-ai-head');
     var title = el('h2', 'ln-ai-title', 'Lang Nuong Assistant');
     title.appendChild(el('span', null, 'Use this to ask about questions'));
     var close = el('button', 'ln-ai-close', '\u00d7');
     close.type = 'button';
-    close.setAttribute('aria-label', 'Close AI assistant');
+    close.setAttribute('aria-label', 'Close help chat');
     head.appendChild(title);
     head.appendChild(close);
 
@@ -234,13 +285,13 @@
     function open() {
       panel.hidden = false;
       button.setAttribute('aria-expanded', 'true');
-      button.setAttribute('aria-label', 'Close AI assistant');
+      button.setAttribute('aria-label', 'Close help chat');
       setTimeout(function () { input.focus(); }, 0);
     }
     function shut() {
       panel.hidden = true;
       button.setAttribute('aria-expanded', 'false');
-      button.setAttribute('aria-label', 'Open AI assistant');
+      button.setAttribute('aria-label', 'Open help chat');
       button.focus();
     }
 
