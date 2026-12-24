@@ -247,12 +247,12 @@ Optional secrets: `GEMINI_MODEL` (defaults to `gemini-3.8-flash`; accepts a
 comma-separated list), `GROQ_MODEL` (defaults to `openai/gpt-oss-20b`) and
 `AI_KNOWLEDGE_URL` (defaults to the published GitHub Pages copy of
 `ai-knowledge.md`). At least one of `GEMINI_API_KEY` or `GROQ_API_KEY` is
-needed. The function uses Gemini Flash models only: if `gemini-3.8-flash` is
-busy or fails, it tries `gemini-3.6-flash` and then `gemini-3.5-flash-lite`
-before falling back to Groq. Each provider gets 15 seconds to reply; when one
-times out or fails, the next one is tried. If all fail, the chat shows a failed
-message with a **Try again** button. Web addresses in a reply are shown as
-clickable links.
+needed. The function uses Gemini Flash models only. It asks `gemini-3.8-flash`,
+`gemini-3.6-flash`, `gemini-3.5-flash-lite` and Groq at the same time, and uses
+the first reply. A slow or busy model therefore does not add to the wait. The
+whole wait is capped at 15 seconds. If every provider fails or times out, the
+chat shows a failed message with a **Try again** button. Web addresses in a
+reply are shown as clickable links.
 
 4. Deploy the function:
 

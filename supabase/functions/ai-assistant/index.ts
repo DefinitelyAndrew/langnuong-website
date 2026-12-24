@@ -134,12 +134,13 @@ async function askGemini(
   model: string,
   systemText: string,
   messages: ChatMessage[],
+  signal: AbortSignal,
 ): Promise<string> {
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      signal,
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey,
@@ -172,10 +173,15 @@ async function askGemini(
   return reply;
 }
 
-async function askGroq(apiKey: string, systemText: string, messages: ChatMessage[]): Promise<string> {
+async function askGroq(
+  apiKey: string,
+  systemText: string,
+  messages: ChatMessage[],
+  signal: AbortSignal,
+): Promise<string> {
   const response = await fetch(GROQ_URL, {
     method: "POST",
-    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    signal,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
@@ -241,26 +247,56 @@ Deno.serve(async (request) => {
     "----- KNOWLEDGE FILE END -----",
   ].filter((line, index) => line || index === 2).join("\n");
 
-  // Try Gemini Flash models first, then Groq if all of them are missing, busy or failing.
-  const providers: Array<{ name: string; ask: () => Promise<string> }> = [];
+  // Ask every provider at the same time and use the first reply. The whole
+  // wait is capped at 15 seconds, so one slow model does not add to the wait.
+  type Provider = { name: string; ask: (signal: AbortSignal) => Promise<string> };
+  const providers: Provider[] = [];
   if (geminiKey) {
     for (const model of GEMINI_MODELS) {
-      providers.push({ name: `Gemini (${model})`, ask: () => askGemini(geminiKey, model, systemText, messages) });
+      providers.push({
+        name: `Gemini (${model})`,
+        ask: (signal) => askGemini(geminiKey, model, systemText, messages, signal),
+      });
     }
   }
-  if (groqKey) providers.push({ name: "Groq", ask: () => askGroq(groqKey, systemText, messages) });
+  if (groqKey) {
+    providers.push({ name: "Groq", ask: (signal) => askGroq(groqKey, systemText, messages, signal) });
+  }
 
+  const controllers = providers.map(() => new AbortController());
   const failures: string[] = [];
-  for (const provider of providers) {
+  let answered = false;
+
+  const attempts = providers.map(async (provider, index) => {
+    const controller = controllers[index];
+    let didTimeout = false;
+    const timer = setTimeout(() => {
+      didTimeout = true;
+      controller.abort();
+    }, PROVIDER_TIMEOUT_MS);
     try {
-      const reply = await provider.ask();
-      return jsonResponse({ reply }, 200);
+      return await provider.ask(controller.signal);
     } catch (error) {
-      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-      const message = timedOut ? "No reply within 15 seconds" : error instanceof Error ? error.message : String(error);
-      console.error(`${provider.name} AI request failed:`, message);
-      failures.push(`${provider.name}: ${message.slice(0, 200)}`);
+      if (!answered) {
+        const timedOut = didTimeout ||
+          (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"));
+        const message = timedOut ? "No reply within 15 seconds" : error instanceof Error ? error.message : String(error);
+        console.error(`${provider.name} AI request failed:`, message);
+        failures.push(`${provider.name}: ${message.slice(0, 200)}`);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
     }
+  });
+
+  try {
+    const reply = await Promise.any(attempts);
+    answered = true;
+    for (const controller of controllers) controller.abort();
+    return jsonResponse({ reply }, 200);
+  } catch {
+    // Every provider failed or timed out.
   }
 
   await sendDiscordFailure("AI assistant unavailable on all providers", [
