@@ -34,6 +34,14 @@ const NVIDIA_MODELS = [
   ]),
 ];
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
+// Free model variants on OpenRouter end with ":free" (https://openrouter.ai/models?max_price=0)
+const OPENROUTER_MODELS = [
+  ...new Set([
+    ...(Deno.env.get("OPENROUTER_MODEL") || "").split(",").map((name) => name.trim()).filter(Boolean),
+    "nvidia/nemotron-3.5-lightning:free",
+  ]),
+];
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const KNOWLEDGE_CACHE_MS = 120000;
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_CHARS = 1500;
@@ -255,6 +263,45 @@ async function askNvidia(
   return reply;
 }
 
+async function askOpenRouter(
+  apiKey: string,
+  model: string,
+  systemText: string,
+  messages: ChatMessage[],
+  signal: AbortSignal,
+): Promise<string> {
+  const response = await fetch(OPENROUTER_URL, {
+    method: "POST",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+      "HTTP-Referer": "https://definitelyandrew.github.io/langnuong-website/",
+      "X-Title": "Lang Nuong Vietnam",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemText },
+        ...messages.map((message) => ({ role: message.role, content: message.content })),
+      ],
+      temperature: 0.3,
+      max_tokens: 700,
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`${model} returned ${response.status}: ${detail.slice(0, 300)}`);
+  }
+
+  const data = await response.json().catch(() => null);
+  const content = data?.choices?.[0]?.message?.content;
+  const reply = typeof content === "string" ? content.trim() : "";
+  if (!reply) throw new Error(`${model} returned an empty reply`);
+  return reply;
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
@@ -263,7 +310,8 @@ Deno.serve(async (request) => {
   const geminiKey = Deno.env.get("GEMINI_API_KEY") || "";
   const groqKey = Deno.env.get("GROQ_API_KEY") || "";
   const nvidiaKey = Deno.env.get("NVIDIA_API_KEY") || "";
-  if (!geminiKey && !groqKey && !nvidiaKey) {
+  const openrouterKey = Deno.env.get("OPENROUTER_API_KEY") || "";
+  if (!geminiKey && !groqKey && !nvidiaKey && !openrouterKey) {
     return jsonResponse({ error: "The assistant is not set up yet." }, 503);
   }
 
@@ -314,6 +362,14 @@ Deno.serve(async (request) => {
       providers.push({
         name: `NVIDIA (${model})`,
         ask: (signal) => askNvidia(nvidiaKey, model, systemText, messages, signal),
+      });
+    }
+  }
+  if (openrouterKey) {
+    for (const model of OPENROUTER_MODELS) {
+      providers.push({
+        name: `OpenRouter (${model})`,
+        ask: (signal) => askOpenRouter(openrouterKey, model, systemText, messages, signal),
       });
     }
   }

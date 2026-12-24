@@ -238,7 +238,11 @@ minute to publish the file).
 3. Optional: create an NVIDIA API key at
    <https://build.nvidia.com/settings/api-keys>. NVIDIA calls use the free
    endpoints listed at <https://build.nvidia.com/explore/discover>.
-4. Add the Edge Function secrets in **Project Settings → Edge Functions →
+4. Optional: create an OpenRouter API key at <https://openrouter.ai/keys>.
+   OpenRouter calls use free model variants only (IDs ending in `:free`).
+   Without bought credits, OpenRouter allows 20 requests per minute and 50 per
+   day, so the default list has one free model.
+5. Add the Edge Function secrets in **Project Settings → Edge Functions →
    Secrets**:
 
 | Name | Value |
@@ -246,21 +250,24 @@ minute to publish the file).
 | `GEMINI_API_KEY` | Gemini API key |
 | `GROQ_API_KEY` | Groq API key (optional) |
 | `NVIDIA_API_KEY` | NVIDIA API key (optional, free endpoints only) |
+| `OPENROUTER_API_KEY` | OpenRouter API key (optional, free models only) |
 
 Optional secrets: `GEMINI_MODEL` (defaults to `gemini-3.8-flash`; accepts a
 comma-separated list), `GROQ_MODEL` (defaults to `openai/gpt-oss-20b`),
 `NVIDIA_MODEL` (defaults to `nvidia/nemotron-3.5-lightning-30b-a3b` and
-`z-ai/glm-5.3-flash`; accepts a comma-separated list) and `AI_KNOWLEDGE_URL`
-(defaults to the published GitHub Pages copy of `ai-knowledge.md`). At least
-one API key is needed. The function asks `gemini-3.8-flash`, `gemini-3.6-flash`,
-`gemini-3.5-flash-lite`, Groq, `nvidia/nemotron-3.5-lightning-30b-a3b` and
-`z-ai/glm-5.3-flash` at the same time, and uses the first reply. A slow or busy
-model therefore does not add to the wait. The whole wait is capped at 15
-seconds. If every provider fails or times out, the chat shows a failed message
-with a **Try again** button. Web addresses in a reply are shown as clickable
-links.
+`z-ai/glm-5.3-flash`; accepts a comma-separated list), `OPENROUTER_MODEL`
+(defaults to `nvidia/nemotron-3.5-lightning:free`; accepts a comma-separated
+list) and `AI_KNOWLEDGE_URL` (defaults to the published GitHub Pages copy of
+`ai-knowledge.md`). At least one API key is needed. The function asks
+`gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, Groq,
+`nvidia/nemotron-3.5-lightning-30b-a3b`, `z-ai/glm-5.3-flash` and
+`nvidia/nemotron-3.5-lightning:free` (OpenRouter) at the same time, and uses
+the first reply. A slow or busy model therefore does not add to the wait. The
+whole wait is capped at 15 seconds. If every provider fails or times out, the
+chat shows a failed message with a **Try again** button. Web addresses in a
+reply are shown as clickable links.
 
-5. Deploy the function:
+6. Deploy the function:
 
 ```sh
 supabase functions deploy ai-assistant --no-verify-jwt
