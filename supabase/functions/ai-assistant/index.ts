@@ -43,13 +43,21 @@ const OPENROUTER_MODELS = [
 ];
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 // Free tiers from https://github.com/OuterSpacee/free-ai-apis (OpenAI-compatible)
+function envModels(name: string, defaults: string[]): string[] {
+  return [
+    ...new Set([
+      ...(Deno.env.get(name) || "").split(",").map((model) => model.trim()).filter(Boolean),
+      ...defaults,
+    ]),
+  ];
+}
 const SAMBANOVA_URL = "https://api.sambanova.ai/v1/chat/completions";
-const SAMBANOVA_MODEL = Deno.env.get("SAMBANOVA_MODEL") || "gpt-oss-120b";
+const SAMBANOVA_MODELS = envModels("SAMBANOVA_MODEL", ["gpt-oss-120b"]);
 const COHERE_URL = "https://api.cohere.ai/compatibility/v1/chat/completions";
-const COHERE_MODEL = Deno.env.get("COHERE_MODEL") || "command-a-03-2025";
+const COHERE_MODELS = envModels("COHERE_MODEL", ["command-a-03-2025"]);
 const ZAI_URL = "https://api.z.ai/api/paas/v4/chat/completions";
-const ZAI_MODEL = Deno.env.get("ZAI_MODEL") || "glm-4.7-flash";
-const CLOUDFLARE_MODEL = Deno.env.get("CLOUDFLARE_MODEL") || "@cf/zai-org/glm-4.7-flash";
+const ZAI_MODELS = envModels("ZAI_MODEL", ["glm-4.7-flash"]);
+const CLOUDFLARE_MODELS = envModels("CLOUDFLARE_MODEL", ["@cf/zai-org/glm-4.7-flash"]);
 const KNOWLEDGE_CACHE_MS = 120000;
 const MAX_MESSAGES = 16;
 const MAX_MESSAGE_CHARS = 1500;
@@ -426,64 +434,72 @@ Deno.serve(async (request) => {
     }
   }
   if (sambanovaKey) {
-    providers.push({
-      name: `SambaNova (${SAMBANOVA_MODEL})`,
-      ask: (signal) =>
-        askOpenAiCompatible(
-          `SambaNova (${SAMBANOVA_MODEL})`,
-          SAMBANOVA_URL,
-          { Authorization: `Bearer ${sambanovaKey}` },
-          SAMBANOVA_MODEL,
-          systemText,
-          messages,
-          signal,
-        ),
-    });
+    for (const model of SAMBANOVA_MODELS) {
+      providers.push({
+        name: `SambaNova (${model})`,
+        ask: (signal) =>
+          askOpenAiCompatible(
+            `SambaNova (${model})`,
+            SAMBANOVA_URL,
+            { Authorization: `Bearer ${sambanovaKey}` },
+            model,
+            systemText,
+            messages,
+            signal,
+          ),
+      });
+    }
   }
   if (cohereKey) {
-    providers.push({
-      name: `Cohere (${COHERE_MODEL})`,
-      ask: (signal) =>
-        askOpenAiCompatible(
-          `Cohere (${COHERE_MODEL})`,
-          COHERE_URL,
-          { Authorization: `Bearer ${cohereKey}` },
-          COHERE_MODEL,
-          systemText,
-          messages,
-          signal,
-        ),
-    });
+    for (const model of COHERE_MODELS) {
+      providers.push({
+        name: `Cohere (${model})`,
+        ask: (signal) =>
+          askOpenAiCompatible(
+            `Cohere (${model})`,
+            COHERE_URL,
+            { Authorization: `Bearer ${cohereKey}` },
+            model,
+            systemText,
+            messages,
+            signal,
+          ),
+      });
+    }
   }
   if (zaiKey) {
-    providers.push({
-      name: `Z.ai (${ZAI_MODEL})`,
-      ask: (signal) =>
-        askOpenAiCompatible(
-          `Z.ai (${ZAI_MODEL})`,
-          ZAI_URL,
-          { Authorization: `Bearer ${zaiKey}` },
-          ZAI_MODEL,
-          systemText,
-          messages,
-          signal,
-        ),
-    });
+    for (const model of ZAI_MODELS) {
+      providers.push({
+        name: `Z.ai (${model})`,
+        ask: (signal) =>
+          askOpenAiCompatible(
+            `Z.ai (${model})`,
+            ZAI_URL,
+            { Authorization: `Bearer ${zaiKey}` },
+            model,
+            systemText,
+            messages,
+            signal,
+          ),
+      });
+    }
   }
   if (cloudflareReady) {
-    providers.push({
-      name: `Cloudflare (${CLOUDFLARE_MODEL})`,
-      ask: (signal) =>
-        askOpenAiCompatible(
-          `Cloudflare (${CLOUDFLARE_MODEL})`,
-          `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cloudflareAccount)}/ai/v1/chat/completions`,
-          { Authorization: `Bearer ${cloudflareToken}` },
-          CLOUDFLARE_MODEL,
-          systemText,
-          messages,
-          signal,
-        ),
-    });
+    for (const model of CLOUDFLARE_MODELS) {
+      providers.push({
+        name: `Cloudflare (${model})`,
+        ask: (signal) =>
+          askOpenAiCompatible(
+            `Cloudflare (${model})`,
+            `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cloudflareAccount)}/ai/v1/chat/completions`,
+            { Authorization: `Bearer ${cloudflareToken}` },
+            model,
+            systemText,
+            messages,
+            signal,
+          ),
+      });
+    }
   }
 
   const controllers = providers.map(() => new AbortController());

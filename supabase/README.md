@@ -270,9 +270,11 @@ comma-separated list), `GROQ_MODEL` (defaults to `openai/gpt-oss-20b`),
 `NVIDIA_MODEL` (defaults to `nvidia/nemotron-3.5-lightning-30b-a3b` and
 `z-ai/glm-5.3-flash`; accepts a comma-separated list), `OPENROUTER_MODEL`
 (defaults to `nvidia/nemotron-3.5-lightning:free`; accepts a comma-separated
-list), `SAMBANOVA_MODEL` (defaults to `gpt-oss-120b`), `COHERE_MODEL`
-(defaults to `command-a-03-2025`), `ZAI_MODEL` (defaults to `glm-4.7-flash`),
-`CLOUDFLARE_MODEL` (defaults to `@cf/zai-org/glm-4.7-flash`) and
+list), `SAMBANOVA_MODEL` (defaults to `gpt-oss-120b`; accepts a comma-separated
+list), `COHERE_MODEL` (defaults to `command-a-03-2025`; accepts a comma-separated
+list), `ZAI_MODEL` (defaults to `glm-4.7-flash`; accepts a comma-separated list),
+`CLOUDFLARE_MODEL` (defaults to `@cf/zai-org/glm-4.7-flash`; accepts a
+comma-separated list) and
 `AI_KNOWLEDGE_URL` (defaults to the published GitHub Pages copy of
 `ai-knowledge.md`). At least one API key is needed. The function asks every
 configured provider at the same time, and uses the first reply. A slow or busy
