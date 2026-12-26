@@ -4,8 +4,8 @@ name: Discord notifications
 # which forwards them as embeds to the matching Discord channels.
 #
 # Required secrets (Settings → Secrets → Actions):
-#   SUPABASE_URL          – your Supabase project URL (e.g. https://xxxx.supabase.co)
-#   GITHUB_NOTIFY_SECRET  – shared secret; must match the Edge Function secret
+#   SUPABASE_URL    – your Supabase project URL (e.g. https://xxxx.supabase.co)
+#   NOTIFY_SECRET   – shared secret; must match the Edge Function secret
 
 on:
   push:
@@ -48,7 +48,7 @@ jobs:
         if: github.event_name == 'push'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          GITHUB_NOTIFY_SECRET: ${{ secrets.GITHUB_NOTIFY_SECRET }}
+          NOTIFY_SECRET: ${{ secrets.NOTIFY_SECRET }}
         run: |
           PAYLOAD=$(cat <<'ENDJSON'
           ${{ toJson(github.event) }}
@@ -57,7 +57,7 @@ jobs:
           curl -sf \
             -X POST \
             -H "Content-Type: application/json" \
-            -H "x-notify-secret: ${GITHUB_NOTIFY_SECRET}" \
+            -H "x-notify-secret: ${NOTIFY_SECRET}" \
             -d "$(echo "$PAYLOAD" | jq --arg e "push" '. + {event: $e}')" \
             "${SUPABASE_URL}/functions/v1/github-notify"
 
@@ -65,7 +65,7 @@ jobs:
         if: github.event_name == 'issues'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          GITHUB_NOTIFY_SECRET: ${{ secrets.GITHUB_NOTIFY_SECRET }}
+          NOTIFY_SECRET: ${{ secrets.NOTIFY_SECRET }}
         run: |
           PAYLOAD=$(cat <<'ENDJSON'
           ${{ toJson(github.event) }}
@@ -74,7 +74,7 @@ jobs:
           curl -sf \
             -X POST \
             -H "Content-Type: application/json" \
-            -H "x-notify-secret: ${GITHUB_NOTIFY_SECRET}" \
+            -H "x-notify-secret: ${NOTIFY_SECRET}" \
             -d "$(echo "$PAYLOAD" | jq --arg e "issues" '. + {event: $e}')" \
             "${SUPABASE_URL}/functions/v1/github-notify"
 
@@ -82,7 +82,7 @@ jobs:
         if: github.event_name == 'workflow_job'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          GITHUB_NOTIFY_SECRET: ${{ secrets.GITHUB_NOTIFY_SECRET }}
+          NOTIFY_SECRET: ${{ secrets.NOTIFY_SECRET }}
         run: |
           PAYLOAD=$(cat <<'ENDJSON'
           ${{ toJson(github.event) }}
@@ -91,6 +91,6 @@ jobs:
           curl -sf \
             -X POST \
             -H "Content-Type: application/json" \
-            -H "x-notify-secret: ${GITHUB_NOTIFY_SECRET}" \
+            -H "x-notify-secret: ${NOTIFY_SECRET}" \
             -d "$(echo "$PAYLOAD" | jq --arg e "workflow_job" '. + {event: $e}')" \
             "${SUPABASE_URL}/functions/v1/github-notify"

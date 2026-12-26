@@ -263,7 +263,7 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   // Auth check.
-  const expectedSecret = Deno.env.get("GITHUB_NOTIFY_SECRET");
+  const expectedSecret = Deno.env.get("NOTIFY_SECRET");
   if (expectedSecret) {
     const provided = request.headers.get("x-notify-secret") ?? "";
     if (provided !== expectedSecret) return json({ error: "Unauthorized" }, 401);
