@@ -1,0 +1,96 @@
+name: Discord notifications
+
+# Sends push, issue, and workflow-job events to the github-notify Edge Function,
+# which forwards them as embeds to the matching Discord channels.
+#
+# Required secrets (Settings → Secrets → Actions):
+#   SUPABASE_URL          – your Supabase project URL (e.g. https://xxxx.supabase.co)
+#   GITHUB_NOTIFY_SECRET  – shared secret; must match the Edge Function secret
+
+on:
+  push:
+    branches: ["main"]
+  issues:
+    types:
+      - opened
+      - edited
+      - deleted
+      - transferred
+      - pinned
+      - unpinned
+      - closed
+      - reopened
+      - assigned
+      - unassigned
+      - labeled
+      - unlabeled
+      - milestoned
+      - demilestoned
+      - locked
+      - unlocked
+      - typed
+      - untyped
+      - field_added
+      - field_removed
+  workflow_job:
+    types: [queued, waiting, in_progress, completed]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    name: Notify Discord
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send push notification
+        if: github.event_name == 'push'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          GITHUB_NOTIFY_SECRET: ${{ secrets.GITHUB_NOTIFY_SECRET }}
+        run: |
+          PAYLOAD=$(cat <<'ENDJSON'
+          ${{ toJson(github.event) }}
+          ENDJSON
+          )
+          curl -sf \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "x-notify-secret: ${GITHUB_NOTIFY_SECRET}" \
+            -d "$(echo "$PAYLOAD" | jq --arg e "push" '. + {event: $e}')" \
+            "${SUPABASE_URL}/functions/v1/github-notify"
+
+      - name: Send issues notification
+        if: github.event_name == 'issues'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          GITHUB_NOTIFY_SECRET: ${{ secrets.GITHUB_NOTIFY_SECRET }}
+        run: |
+          PAYLOAD=$(cat <<'ENDJSON'
+          ${{ toJson(github.event) }}
+          ENDJSON
+          )
+          curl -sf \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "x-notify-secret: ${GITHUB_NOTIFY_SECRET}" \
+            -d "$(echo "$PAYLOAD" | jq --arg e "issues" '. + {event: $e}')" \
+            "${SUPABASE_URL}/functions/v1/github-notify"
+
+      - name: Send workflow job notification
+        if: github.event_name == 'workflow_job'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          GITHUB_NOTIFY_SECRET: ${{ secrets.GITHUB_NOTIFY_SECRET }}
+        run: |
+          PAYLOAD=$(cat <<'ENDJSON'
+          ${{ toJson(github.event) }}
+          ENDJSON
+          )
+          curl -sf \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "x-notify-secret: ${GITHUB_NOTIFY_SECRET}" \
+            -d "$(echo "$PAYLOAD" | jq --arg e "workflow_job" '. + {event: $e}')" \
+            "${SUPABASE_URL}/functions/v1/github-notify"

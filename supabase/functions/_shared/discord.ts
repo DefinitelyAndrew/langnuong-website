@@ -24,6 +24,10 @@ export const DISCORD_CHANNELS = {
   visits: "1570861803087339607",
   status: "1576899961562341376",
   failures: "1577238272512360488",
+  "git-pushes": "1586283538028830840",
+  "git-packages": "1586283538028830840",
+  "git-issues": "1586285298000863383",
+  "git-workflows": "1586285384952975391",
 } as const;
 
 /** Whoever is on call for website failures. */
@@ -42,6 +46,10 @@ const WEBHOOK_ENV: Record<DiscordChannel, string> = {
   visits: "DISCORD_WEBHOOK_VISITS",
   status: "DISCORD_WEBHOOK_STATUS",
   failures: "DISCORD_WEBHOOK_FAILURES",
+  "git-pushes": "DISCORD_WEBHOOK_GIT_PUSHES",
+  "git-packages": "DISCORD_WEBHOOK_GIT_PACKAGES",
+  "git-issues": "DISCORD_WEBHOOK_GIT_ISSUES",
+  "git-workflows": "DISCORD_WEBHOOK_GIT_WORKFLOWS",
 };
 
 export const BRANCH_CHANNELS: Record<string, DiscordChannel> = {
