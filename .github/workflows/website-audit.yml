@@ -169,3 +169,37 @@ jobs:
             } else {
               core.info('Check passed, no errors found.');
             }
+
+      - name: Notify Discord
+        if: always()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NOTIFY_SECRET: ${{ secrets.NOTIFY_SECRET }}
+        run: |
+          STATUS="${{ job.status }}"
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          SHA="${{ github.sha }}"
+          SHORT_SHA="${SHA:0:7}"
+          jq -n \
+            --arg event "workflow_job" \
+            --arg action "$STATUS" \
+            --argjson workflow_job "{
+              \"name\": \"Scan website\",
+              \"workflow_name\": \"Website bug audit\",
+              \"status\": \"completed\",
+              \"conclusion\": \"$STATUS\",
+              \"html_url\": \"$RUN_URL\",
+              \"head_branch\": \"${{ github.ref_name }}\",
+              \"head_sha\": \"$SHORT_SHA\",
+              \"runner_name\": \"ubuntu-latest\",
+              \"steps\": []
+            }" \
+            --argjson repository "{\"full_name\": \"${{ github.repository }}\"}" \
+            '{event: $event, action: $action, workflow_job: $workflow_job, repository: $repository}' \
+            > /tmp/payload.json
+          curl -sf \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "x-notify-secret: ${NOTIFY_SECRET}" \
+            -d @/tmp/payload.json \
+            "${SUPABASE_URL}/functions/v1/github-notify" || true

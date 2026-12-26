@@ -1,6 +1,6 @@
 name: Discord notifications
 
-# Sends push, issue, and workflow-job events to the github-notify Edge Function,
+# Sends push and issue events to the github-notify Edge Function,
 # which forwards them as embeds to the matching Discord channels.
 #
 # Required secrets (Settings → Secrets → Actions):
@@ -32,8 +32,6 @@ on:
       - untyped
       - field_added
       - field_removed
-  workflow_job:
-    types: [queued, waiting, in_progress, completed]
 
 permissions:
   contents: read

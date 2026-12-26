@@ -59,3 +59,38 @@ jobs:
         id: deployment_retry_2
         if: steps.deployment_retry_1.outcome == 'failure'
         uses: actions/deploy-pages@v4
+
+      - name: Notify Discord
+        if: always()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          NOTIFY_SECRET: ${{ secrets.NOTIFY_SECRET }}
+        run: |
+          STATUS="${{ job.status }}"
+          CONCLUSION="${{ job.status }}"
+          SHA="${{ github.sha }}"
+          SHORT_SHA="${SHA:0:7}"
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          jq -n \
+            --arg event "workflow_job" \
+            --arg action "$STATUS" \
+            --argjson workflow_job "{
+              \"name\": \"Deploy static site to GitHub Pages\",
+              \"workflow_name\": \"Deploy static site to GitHub Pages\",
+              \"status\": \"completed\",
+              \"conclusion\": \"$CONCLUSION\",
+              \"html_url\": \"$RUN_URL\",
+              \"head_branch\": \"${{ github.ref_name }}\",
+              \"head_sha\": \"$SHORT_SHA\",
+              \"runner_name\": \"ubuntu-latest\",
+              \"steps\": []
+            }" \
+            --argjson repository "{\"full_name\": \"${{ github.repository }}\"}" \
+            '{event: $event, action: $action, workflow_job: $workflow_job, repository: $repository}' \
+            > /tmp/payload.json
+          curl -sf \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -H "x-notify-secret: ${NOTIFY_SECRET}" \
+            -d @/tmp/payload.json \
+            "${SUPABASE_URL}/functions/v1/github-notify" || true
