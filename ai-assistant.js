@@ -17,7 +17,8 @@
     'align-items:center;justify-content:center;gap:6px;height:46px;padding:0 15px;border:0;' +
     'border-radius:999px;background:#143a22;color:#f6d879;font:700 13px/1 Arial,Helvetica,sans-serif;' +
     'letter-spacing:.08em;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.28);' +
-    'transition:transform .15s,background .2s}' +
+    'transition:transform .15s,background .2s,opacity .4s,right .5s cubic-bezier(.34,1.3,.64,1)}' +
+    '.ln-ai-btn--hidden{right:-140px!important;opacity:0;pointer-events:none}' +
     '.ln-ai-btn:hover{background:#1e5631;transform:translateY(-1px)}' +
     '.ln-ai-btn:focus-visible{outline:2px solid #f6d879;outline-offset:3px}' +
     '.ln-ai-btn svg{width:16px;height:16px;fill:currentColor;flex:0 0 auto}' +
@@ -74,9 +75,6 @@
     '.ln-ai-panel{left:12px;right:12px;bottom:68px;width:auto;max-width:none;' +
     'height:min(460px,calc(100vh - 96px))}}';
 
-  var SPARKLE =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1L12 2.5zm7.4 12.1l.9 2.7 2.7.9-2.7.9-.9 2.7-.9-2.7-2.7-.9 2.7-.9.9-2.7z"/></svg>';
-
   var history = [];
   var busy = false;
 
@@ -87,27 +85,48 @@
     return node;
   }
 
-  // Turn web addresses (and [text](url) links) in assistant replies into clickable links.
-  function linkify(text) {
+  // Render markdown-lite: **bold**, *italic*, _underline_, [text](url), bare URLs.
+  function renderMarkdown(text) {
     var frag = document.createDocumentFragment();
-    var re = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"']+)/g;
+    // Combined regex: **bold** | *italic* | _underline_ | [label](url) | bare url
+    var re = /\*\*(.+?)\*\*|\*(.+?)\*|_(.+?)_|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"']+)/g;
     var last = 0;
     var match;
     while ((match = re.exec(text))) {
       if (match.index > last) frag.appendChild(document.createTextNode(text.slice(last, match.index)));
-      var label = match[1] || match[3];
-      var url = match[2] || match[3];
-      if (!match[2]) {
-        var trimmed = url.replace(/[.,;:!?)\]]+$/, '');
-        label = label.slice(0, label.length - (url.length - trimmed.length));
-        url = trimmed;
+      if (match[1] != null) {
+        // **bold**
+        var b = document.createElement('strong');
+        b.textContent = match[1];
+        frag.appendChild(b);
+      } else if (match[2] != null) {
+        // *italic*
+        var i = document.createElement('em');
+        i.textContent = match[2];
+        frag.appendChild(i);
+      } else if (match[3] != null) {
+        // _underline_
+        var u = document.createElement('u');
+        u.textContent = match[3];
+        frag.appendChild(u);
+      } else if (match[4] != null) {
+        // [label](url)
+        var link = document.createElement('a');
+        link.href = match[5];
+        link.textContent = match[4];
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        frag.appendChild(link);
+      } else if (match[6] != null) {
+        // bare URL
+        var url = match[6].replace(/[.,;:!?)\]]+$/, '');
+        var bareLink = document.createElement('a');
+        bareLink.href = url;
+        bareLink.textContent = url;
+        bareLink.target = '_blank';
+        bareLink.rel = 'noopener noreferrer';
+        frag.appendChild(bareLink);
       }
-      var link = document.createElement('a');
-      link.href = url;
-      link.textContent = label;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      frag.appendChild(link);
       last = match.index + match[0].length;
     }
     if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
@@ -116,7 +135,7 @@
 
   function appendBubble(box, role, text, extraClass) {
     var bubble = el('div', 'ln-ai-msg ln-ai-msg--' + role + (extraClass ? ' ' + extraClass : ''));
-    if (role === 'bot' && text) bubble.appendChild(linkify(text));
+    if (role === 'bot' && text) bubble.appendChild(renderMarkdown(text));
     else bubble.textContent = text == null ? '' : text;
     box.appendChild(bubble);
     box.scrollTop = box.scrollHeight;
@@ -226,7 +245,7 @@
     button.setAttribute('aria-label', 'Open help chat');
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', 'lnAiPanel');
-    button.innerHTML = SPARKLE + '<span>Need Help?</span>';
+    button.innerHTML = '<span>Need Help?</span>';
 
     var panel = el('section', 'ln-ai-panel');
     panel.id = 'lnAiPanel';
@@ -305,6 +324,12 @@
 
     document.body.appendChild(panel);
     document.body.appendChild(button);
+
+    // Start hidden off-screen, then slide in after 10 seconds.
+    button.classList.add('ln-ai-btn--hidden');
+    setTimeout(function () {
+      button.classList.remove('ln-ai-btn--hidden');
+    }, 10000);
   }
 
   if (document.readyState === 'loading') {
