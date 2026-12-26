@@ -6,6 +6,3 @@ Disallow: /langnuong-website/go/
 Disallow: /langnuong-website/account.html
 
 Sitemap: https://definitelyandrew.github.io/langnuong-website/sitemap.xml
-<!-- test 1 -->
-<!-- test 2 -->
-<!-- test 3 -->
