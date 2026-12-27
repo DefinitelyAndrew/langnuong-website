@@ -3,8 +3,5 @@ Allow: /langnuong-website/
 Disallow: /langnuong-website/portal/
 Disallow: /langnuong-website/reservations/manage/
 Disallow: /langnuong-website/go/
-Disallow: /langnuong-website/account.html
 
 Sitemap: https://definitelyandrew.github.io/langnuong-website/sitemap.xml
-<!-- test -->
- 

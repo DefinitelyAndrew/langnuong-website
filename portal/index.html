@@ -705,19 +705,13 @@
         const row = access.data[0];
         portals = Array.isArray(row.portals) ? row.portals : (row.branch ? [row.branch] : ['main']);
       }
-      // Everyone signs in here, then lands on the shop page they asked for (or
-      // their first shop if they do not have the main portal).
+      // Everyone signs in here on the main portal.
       const wantedShop = new URLSearchParams(window.location.search).get('shop') || '';
-      if (wantedShop && (portals.includes('main') || portals.includes(wantedShop))) {
-        window.location.replace('shop.html?shop=' + encodeURIComponent(wantedShop));
-        return;
+      if (wantedShop) {
+        // shop pages removed — ignore the shop param and stay on the main portal
       }
       if (!portals.includes('main')) {
-        const firstShop = portals.find(portal => portal !== 'main');
-        if (firstShop) {
-          window.location.replace('shop.html?shop=' + encodeURIComponent(firstShop));
-          return;
-        }
+        // User only had shop-level access; shop pages are removed, keep them here.
       }
 
       $('portalUser').textContent = 'Signed in as ' + (user && user.email ? user.email : 'staff');
@@ -1063,9 +1057,7 @@
     });
 
     $('portalSwitcher').addEventListener('change', event => {
-      if (event.target.value !== 'main') {
-        window.location.href = 'shop.html?shop=' + encodeURIComponent(event.target.value);
-      }
+      // shop pages removed — switcher only relevant for main portal now
     });
 
     $('signOutBtn').addEventListener('click', async () => {
