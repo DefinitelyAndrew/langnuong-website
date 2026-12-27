@@ -28,6 +28,8 @@ export const DISCORD_CHANNELS = {
   "git-packages": "1586283538028830840",
   "git-issues": "1586285298000863383",
   "git-workflows": "1586285384952975391",
+  "db-logs": "1586647342398836756",
+  "edge-logs": "1586647392764301402",
 } as const;
 
 /** Whoever is on call for website failures. */
@@ -50,6 +52,8 @@ const WEBHOOK_ENV: Record<DiscordChannel, string> = {
   "git-packages": "DISCORD_WEBHOOK_GIT_PACKAGES",
   "git-issues": "DISCORD_WEBHOOK_GIT_ISSUES",
   "git-workflows": "DISCORD_WEBHOOK_GIT_WORKFLOWS",
+  "db-logs": "DISCORD_WEBHOOK_DB_LOGS",
+  "edge-logs": "DISCORD_WEBHOOK_EDGE_LOGS",
 };
 
 export const BRANCH_CHANNELS: Record<string, DiscordChannel> = {
