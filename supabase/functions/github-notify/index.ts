@@ -52,31 +52,43 @@ function handlePush(body: Record<string, unknown>): {
   const repoUrl = (body.repository as Record<string, unknown> | undefined)?.html_url ?? "";
   const compareUrl = String(body.compare ?? "");
 
-  // Build a combined file-diff list across all commits.
-  const added = new Set<string>();
-  const removed = new Set<string>();
-  const modified = new Set<string>();
+  // Prefer file lists from the GitHub Compare API (injected by the workflow),
+  // which are reliable even for large pushes. Fall back to the per-commit lists
+  // from the event payload if the compare fields aren't present.
+  const compareAdded = body.compare_added as string[] | undefined;
+  const compareRemoved = body.compare_removed as string[] | undefined;
+  const compareModified = body.compare_modified as string[] | undefined;
 
-  for (const commit of commits) {
-    for (const f of commit.added ?? []) added.add(f);
-    for (const f of commit.removed ?? []) removed.add(f);
-    for (const f of commit.modified ?? []) {
-      // If a file was added then modified in the same push, keep it as added.
-      if (!added.has(f)) modified.add(f);
+  const added = new Set<string>(compareAdded ?? []);
+  const removed = new Set<string>(compareRemoved ?? []);
+  const modified = new Set<string>(compareModified ?? []);
+
+  if (!compareAdded) {
+    // Fallback: accumulate from per-commit file lists in the event payload.
+    for (const commit of commits) {
+      for (const f of commit.added ?? []) added.add(f);
+      for (const f of commit.removed ?? []) removed.add(f);
+      for (const f of commit.modified ?? []) {
+        if (!added.has(f)) modified.add(f);
+      }
+      for (const f of commit.removed ?? []) added.delete(f);
     }
-    // If a file was added then removed in the same push, clear both.
-    for (const f of commit.removed ?? []) added.delete(f);
   }
 
+  // Build the file-list block (shown when no line-level patch is available).
   const diffLines: string[] = [
     ...[...added].map(f => `+ ${f}`),
     ...[...removed].map(f => `- ${f}`),
     ...[...modified].map(f => `  ${f}`),
   ].sort((a, b) => a.slice(2).localeCompare(b.slice(2)));
 
-  const diffText = diffLines.length
+  const fileListText = diffLines.length
     ? clip(diffLines.join("\n"), 1000)
     : "No file changes recorded";
+
+  // Use the line-level patch from the GitHub Compare API when available.
+  const patch = body.patch as string | undefined;
+  const diffText = patch?.trim() ? clip(patch.trim(), 1000) : fileListText;
 
   // Detect package changes.
   const packageFiles = [...added, ...removed, ...modified].filter(f =>

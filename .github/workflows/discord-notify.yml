@@ -42,17 +42,55 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Send notification
+      - name: Fetch diff and send notification
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           NOTIFY_SECRET: ${{ secrets.NOTIFY_SECRET }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_JSON: ${{ toJson(github.event) }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.event.after }}
+          REPO: ${{ github.repository }}
         run: |
-          echo "$EVENT_JSON" | jq --arg e "$EVENT_NAME" '. + {event: $e}' > /tmp/payload.json
+          # Write the base event payload to a file to avoid env-var size limits.
+          cat <<'ENDJSON' > /tmp/payload.json
+          ${{ toJson(github.event) }}
+          ENDJSON
+
+          # For push events, fetch the line-level diff from the GitHub API and
+          # inject it as a "patch" field so the Edge Function can display it.
+          if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            COMPARE=$(curl -sf \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${REPO}/compare/${BEFORE_SHA}...${AFTER_SHA}")
+
+            # Extract a compact patch: "filename (+adds/-removes)" per file, capped at 3000 chars.
+            PATCH=$(echo "$COMPARE" | jq -r '
+              .files // [] |
+              map("  \(.filename)  +\(.additions) -\(.deletions)") |
+              join("\n")
+            ' | head -c 3000)
+
+            # Also extract file lists from the compare API (more reliable than commits[]).
+            ADDED=$(echo "$COMPARE" | jq -c '[.files // [] | .[] | select(.status == "added") | .filename]')
+            REMOVED=$(echo "$COMPARE" | jq -c '[.files // [] | .[] | select(.status == "removed") | .filename]')
+            MODIFIED=$(echo "$COMPARE" | jq -c '[.files // [] | .[] | select(.status | IN("modified","renamed","changed","copied")) | .filename]')
+
+            jq --arg e "$EVENT_NAME" \
+               --arg patch "$PATCH" \
+               --argjson added "$ADDED" \
+               --argjson removed "$REMOVED" \
+               --argjson modified "$MODIFIED" \
+               '. + {event: $e, patch: $patch, compare_added: $added, compare_removed: $removed, compare_modified: $modified}' \
+               /tmp/payload.json > /tmp/final_payload.json
+          else
+            jq --arg e "$EVENT_NAME" '. + {event: $e}' /tmp/payload.json > /tmp/final_payload.json
+          fi
+
           curl -sf \
             -X POST \
             -H "Content-Type: application/json" \
             -H "x-notify-secret: ${NOTIFY_SECRET}" \
-            -d @/tmp/payload.json \
+            -d @/tmp/final_payload.json \
             "${SUPABASE_URL}/functions/v1/github-notify"
