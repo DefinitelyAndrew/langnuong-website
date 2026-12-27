@@ -70,7 +70,8 @@
     '.ln-ai-send{flex:0 0 auto;padding:0 14px;border:0;border-radius:8px;background:#f6d879;color:#311700;' +
     'font:700 .78rem/1 "Gilroy",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}' +
     '.ln-ai-send:hover{background:#e8c04a}' +
-    '.ln-ai-send:disabled,.ln-ai-input:disabled{opacity:.6;cursor:default}' +
+    '.ln-ai-send:disabled,.ln-ai-input:disabled{opacity:.35;cursor:default;background:rgba(255,255,255,.45);' +
+    'backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);color:rgba(0,0,0,.35);border-color:rgba(0,0,0,.1)}' +
     '@media (max-width:520px){.ln-ai-btn{right:14px;bottom:14px;height:42px;padding:0 13px}' +
     '.ln-ai-panel{left:12px;right:12px;bottom:68px;width:auto;max-width:none;' +
     'height:min(460px,calc(100vh - 96px))}}';
@@ -325,11 +326,11 @@
     document.body.appendChild(panel);
     document.body.appendChild(button);
 
-    // Start hidden off-screen, then slide in after 10 seconds.
+    // Start hidden off-screen, then slide in after 5 seconds.
     button.classList.add('ln-ai-btn--hidden');
     setTimeout(function () {
       button.classList.remove('ln-ai-btn--hidden');
-    }, 10000);
+    }, 5000);
   }
 
   if (document.readyState === 'loading') {
