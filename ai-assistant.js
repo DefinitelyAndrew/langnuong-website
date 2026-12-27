@@ -14,7 +14,7 @@
 
   var STYLES =
     '.ln-ai-btn{position:fixed;right:20px;bottom:20px;z-index:99980;display:inline-flex;' +
-    'align-items:center;justify-content:center;gap:6px;height:46px;padding:0 15px;border:0;' +
+    'align-items:center;justify-content:center;gap:6px;height:46px;padding:0 15px;min-width:120px;border:0;' +
     'border-radius:999px;background:#143a22;color:#f6d879;font:700 13px/1 Arial,Helvetica,sans-serif;' +
     'letter-spacing:.08em;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.28);' +
     'transition:transform .15s,background .2s,opacity .4s,right .5s cubic-bezier(.34,1.3,.64,1)}' +
@@ -306,12 +306,14 @@
       panel.hidden = false;
       button.setAttribute('aria-expanded', 'true');
       button.setAttribute('aria-label', 'Close help chat');
+      button.querySelector('span').textContent = 'Close Chat';
       setTimeout(function () { input.focus(); }, 0);
     }
     function shut() {
       panel.hidden = true;
       button.setAttribute('aria-expanded', 'false');
       button.setAttribute('aria-label', 'Open help chat');
+      button.querySelector('span').textContent = 'Need Help?';
       button.focus();
     }
 
