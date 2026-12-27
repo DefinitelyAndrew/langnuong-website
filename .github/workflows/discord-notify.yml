@@ -65,12 +65,16 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/${REPO}/compare/${BEFORE_SHA}...${AFTER_SHA}")
 
-            # Extract a compact patch: "filename (+adds/-removes)" per file, capped at 3000 chars.
+            # Build a unified diff with file headers + actual +/- lines, capped at 3800 chars.
+            # Each file gets a "--- a/filename" header followed by its patch hunks.
             PATCH=$(echo "$COMPARE" | jq -r '
               .files // [] |
-              map("  \(.filename)  +\(.additions) -\(.deletions)") |
+              map(
+                "--- a/\(.filename)\n+++ b/\(.filename)\n" +
+                (if .patch then .patch else "(binary or no diff)" end)
+              ) |
               join("\n")
-            ' | head -c 3000)
+            ' | head -c 3800)
 
             # Also extract file lists from the compare API (more reliable than commits[]).
             ADDED=$(echo "$COMPARE" | jq -c '[.files // [] | .[] | select(.status == "added") | .filename]')

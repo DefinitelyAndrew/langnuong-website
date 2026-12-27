@@ -87,8 +87,30 @@ function handlePush(body: Record<string, unknown>): {
     : "No file changes recorded";
 
   // Use the line-level patch from the GitHub Compare API when available.
+  // The patch contains actual unified diff lines (--- a/file, +++ b/file, @@ hunks, +/- lines).
   const patch = body.patch as string | undefined;
-  const diffText = patch?.trim() ? clip(patch.trim(), 1000) : fileListText;
+  const rawDiff = patch?.trim() || fileListText;
+
+  // Split the diff into ≤1000-char chunks that break on newlines, so Discord's
+  // 1024-char field limit (including the ```diff\n``` wrapper = 10 chars) is never exceeded.
+  function chunkDiff(text: string, chunkSize = 1000): string[] {
+    const chunks: string[] = [];
+    let remaining = text;
+    while (remaining.length > 0) {
+      if (remaining.length <= chunkSize) {
+        chunks.push(remaining);
+        break;
+      }
+      // Find the last newline within the chunk window.
+      let cut = remaining.lastIndexOf("\n", chunkSize);
+      if (cut <= 0) cut = chunkSize;
+      chunks.push(remaining.slice(0, cut));
+      remaining = remaining.slice(cut + 1);
+    }
+    return chunks;
+  }
+
+  const diffChunks = chunkDiff(rawDiff);
 
   // Detect package changes.
   const packageFiles = [...added, ...removed, ...modified].filter(f =>
@@ -116,7 +138,11 @@ function handlePush(body: Record<string, unknown>): {
     { name: "Branch", value: `[\`${branch}\`](${repoUrl}/tree/${encodeURIComponent(branch)})`, inline: true },
     { name: "Commits", value: String(commits.length), inline: true },
     { name: "Compare", value: compareUrl ? `[View diff](${compareUrl})` : "—", inline: true },
-    { name: "Changes", value: `\`\`\`diff\n${diffText}\n\`\`\`` },
+    // Up to 3 chunks of diff (≈3000 chars). Each becomes its own "Changes" field.
+    ...diffChunks.slice(0, 3).map((chunk, i) => ({
+      name: i === 0 ? "Changes" : "Changes (cont.)",
+      value: `\`\`\`diff\n${chunk}\n\`\`\``,
+    })),
     { name: "Commit log", value: commitLines + extra },
   ];
 
