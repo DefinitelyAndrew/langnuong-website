@@ -137,6 +137,54 @@ export async function sendDiscordLog(
 }
 
 /**
+ * Like sendDiscordLog but splits into multiple messages if the fields exceed
+ * Discord's per-embed limits (25 fields or 6000 total chars).
+ * Continuation messages are titled "<title> (continued)".
+ */
+export async function sendDiscordLogPages(
+  channel: DiscordChannel,
+  title: string,
+  fields: DiscordField[],
+  color = 0x492200,
+): Promise<void> {
+  // Discord embed limits.
+  const MAX_FIELDS = 25;
+  const MAX_CHARS  = 6000;
+
+  // Measure the fixed cost of a title so we know how much room fields can use.
+  function fieldChars(f: DiscordField): number {
+    return Math.min(f.name.length, 256) + Math.min((f.value || "—").length, 1024);
+  }
+
+  const pages: DiscordField[][] = [];
+  let current: DiscordField[] = [];
+  // The first page already carries the title; account for its length.
+  let charCount = Math.min(title.length, 256);
+
+  for (const field of fields) {
+    const cost = fieldChars(field);
+    const wouldExceedChars  = charCount + cost > MAX_CHARS;
+    const wouldExceedFields = current.length >= MAX_FIELDS;
+
+    if (current.length > 0 && (wouldExceedChars || wouldExceedFields)) {
+      pages.push(current);
+      current = [];
+      // Continuation title is shorter; recalculate the base char cost.
+      charCount = Math.min(`${title} (continued)`.length, 256);
+    }
+
+    current.push(field);
+    charCount += cost;
+  }
+  if (current.length > 0) pages.push(current);
+
+  for (let i = 0; i < pages.length; i++) {
+    const pageTitle = i === 0 ? title : `${title} (continued)`;
+    await postDiscord(channel, embedPayload(pageTitle, pages[i], color));
+  }
+}
+
+/**
  * Anything that broke and needs a person: pings the on-call user in the failures
  * channel. Adds the self-check attempts already made so nobody repeats them.
  */

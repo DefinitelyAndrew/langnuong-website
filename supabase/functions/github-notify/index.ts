@@ -1,4 +1,4 @@
-import { sendDiscordLog } from "../_shared/discord.ts";
+import { sendDiscordLog, sendDiscordLogPages } from "../_shared/discord.ts";
 import type { DiscordField } from "../_shared/discord.ts";
 
 // Receives GitHub event payloads from the discord-notify GitHub Actions workflow
@@ -116,23 +116,16 @@ function handlePush(body: Record<string, unknown>): {
   const diffFields: DiscordField[] = [];
 
   if (fileDiffs.length > 0) {
-    let fieldCount = 0;
     for (const fd of fileDiffs) {
-      if (fieldCount >= 8) {
-        // Discord caps an embed at 10 fields total; leave room for header + commit log.
-        diffFields.push({ name: "…", value: `and ${fileDiffs.length - fieldCount} more file(s) — [view full diff](${compareUrl})` });
-        break;
-      }
       const statusIcon = fd.status === "added" ? "🟢" : fd.status === "removed" ? "🔴" : "🟡";
       const header = `${statusIcon} \`${fd.filename}\` (+${fd.additions} -${fd.deletions})`;
       const diffContent = renderFileDiff(fd);
-      const chunks = chunkText(diffContent, 900); // leave room for ```diff\n``` wrapper
-      chunks.slice(0, 2).forEach((chunk, i) => {
+      const chunks = chunkText(diffContent, 900);
+      chunks.forEach((chunk, i) => {
         diffFields.push({
           name: i === 0 ? header : `${header} (cont.)`,
           value: `\`\`\`diff\n${chunk}\n\`\`\``,
         });
-        fieldCount++;
       });
     }
   } else {
@@ -354,7 +347,7 @@ Deno.serve(async (request) => {
     if (event === "push") {
       const result = handlePush(body);
       if (!result) return json({ ok: true, skipped: true });
-      await sendDiscordLog(result.channel, result.title, result.fields, result.color);
+      await sendDiscordLogPages(result.channel, result.title, result.fields, result.color);
       return json({ ok: true });
     }
 
