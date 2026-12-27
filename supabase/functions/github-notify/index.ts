@@ -31,7 +31,7 @@ function clip(value: string, max: number): string {
 interface PushCommit {
   id: string;
   message: string;
-  author: string;
+  author: { name?: string; username?: string; email?: string } | string;
   added: string[];
   removed: string[];
   modified: string[];
@@ -164,7 +164,10 @@ function handlePush(body: Record<string, unknown>): {
     .map(c => {
       const short = c.id.slice(0, 7);
       const msg = clip(c.message.split("\n")[0], 72);
-      return `\`${short}\` ${msg} — ${c.author}`;
+      const author = typeof c.author === "object"
+        ? (c.author.username ?? c.author.name ?? c.author.email ?? "unknown")
+        : String(c.author);
+      return `\`${short}\` ${msg} — ${author}`;
     })
     .join("\n");
   const extra = commits.length > 5 ? `\n…and ${commits.length - 5} more` : "";
