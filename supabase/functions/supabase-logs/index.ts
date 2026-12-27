@@ -9,7 +9,7 @@ import type { DiscordField } from "../_shared/discord.ts";
 // Required Edge Function secrets:
 //   SUPABASE_URL             – your project URL (already injected by Supabase)
 //   SUPABASE_SERVICE_ROLE_KEY – service role key (already injected by Supabase)
-//   SUPABASE_PROJECT_REF     – your project ref (e.g. egggnxmzxbqdsqqlnvig)
+//   PROJECT_REF              – your project ref (e.g. egggnxmzxbqdsqqlnvig)
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -168,11 +168,11 @@ Deno.serve(async (request) => {
     return json({ error: "Method not allowed" }, 405);
   }
 
-  const projectRef = Deno.env.get("SUPABASE_PROJECT_REF");
+  const projectRef = Deno.env.get("PROJECT_REF");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
   if (!projectRef || !serviceRoleKey) {
-    return json({ error: "Missing SUPABASE_PROJECT_REF or SUPABASE_SERVICE_ROLE_KEY" }, 500);
+    return json({ error: "Missing PROJECT_REF or SUPABASE_SERVICE_ROLE_KEY" }, 500);
   }
 
   // Poll the last 5 minutes of logs (matches the pg_cron interval).

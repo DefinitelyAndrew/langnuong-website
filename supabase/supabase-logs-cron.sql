@@ -4,7 +4,7 @@
 -- Prerequisites:
 --   1. pg_cron must be enabled (Database → Extensions → pg_cron).
 --   2. The supabase-logs Edge Function must be deployed.
---   3. SUPABASE_PROJECT_REF must be set as an Edge Function secret.
+--   3. PROJECT_REF must be set as an Edge Function secret.
 
 select cron.schedule(
   'supabase-logs-poll',          -- job name (unique)
