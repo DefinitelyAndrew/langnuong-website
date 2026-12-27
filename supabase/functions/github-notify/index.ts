@@ -75,42 +75,77 @@ function handlePush(body: Record<string, unknown>): {
     }
   }
 
-  // Build the file-list block (shown when no line-level patch is available).
-  const diffLines: string[] = [
-    ...[...added].map(f => `+ ${f}`),
-    ...[...removed].map(f => `- ${f}`),
-    ...[...modified].map(f => `  ${f}`),
-  ].sort((a, b) => a.slice(2).localeCompare(b.slice(2)));
+  // Build per-file diff fields from the structured file_diffs array injected by the workflow.
+  // Each file gets its own Discord embed field showing added lines (+) and removed lines (-) separately.
+  interface FileDiff {
+    filename: string;
+    status: string;
+    additions: number;
+    deletions: number;
+    added_lines: string[];
+    removed_lines: string[];
+  }
 
-  const fileListText = diffLines.length
-    ? clip(diffLines.join("\n"), 1000)
-    : "No file changes recorded";
+  const fileDiffs = (body.file_diffs as FileDiff[] | undefined) ?? [];
 
-  // Use the line-level patch from the GitHub Compare API when available.
-  // The patch contains actual unified diff lines (--- a/file, +++ b/file, @@ hunks, +/- lines).
-  const patch = body.patch as string | undefined;
-  const rawDiff = patch?.trim() || fileListText;
+  // Render one file's changes as a diff block: removed lines first, then added lines.
+  // Blank content lines (like "+" with nothing after) are filtered out.
+  function renderFileDiff(fd: FileDiff): string {
+    const removedLines = fd.removed_lines.filter(l => l.trim() !== "").map(l => `- ${l}`);
+    const addedLines   = fd.added_lines.filter(l => l.trim() !== "").map(l => `+ ${l}`);
+    const lines = [...removedLines, ...addedLines];
+    return lines.length > 0 ? lines.join("\n") : "(binary or no text diff)";
+  }
 
-  // Split the diff into ≤1000-char chunks that break on newlines, so Discord's
-  // 1024-char field limit (including the ```diff\n``` wrapper = 10 chars) is never exceeded.
-  function chunkDiff(text: string, chunkSize = 1000): string[] {
+  // Split a string into ≤maxLen chunks, breaking on newlines where possible.
+  function chunkText(text: string, maxLen = 1000): string[] {
     const chunks: string[] = [];
     let remaining = text;
     while (remaining.length > 0) {
-      if (remaining.length <= chunkSize) {
-        chunks.push(remaining);
-        break;
-      }
-      // Find the last newline within the chunk window.
-      let cut = remaining.lastIndexOf("\n", chunkSize);
-      if (cut <= 0) cut = chunkSize;
+      if (remaining.length <= maxLen) { chunks.push(remaining); break; }
+      let cut = remaining.lastIndexOf("\n", maxLen);
+      if (cut <= 0) cut = maxLen;
       chunks.push(remaining.slice(0, cut));
       remaining = remaining.slice(cut + 1);
     }
     return chunks;
   }
 
-  const diffChunks = chunkDiff(rawDiff);
+  // Build the diff fields. Each file is its own field (or multiple if large).
+  // Falls back to a plain file-list when file_diffs isn't present.
+  const diffFields: DiscordField[] = [];
+
+  if (fileDiffs.length > 0) {
+    let fieldCount = 0;
+    for (const fd of fileDiffs) {
+      if (fieldCount >= 8) {
+        // Discord caps an embed at 10 fields total; leave room for header + commit log.
+        diffFields.push({ name: "…", value: `and ${fileDiffs.length - fieldCount} more file(s) — [view full diff](${compareUrl})` });
+        break;
+      }
+      const statusIcon = fd.status === "added" ? "🟢" : fd.status === "removed" ? "🔴" : "🟡";
+      const header = `${statusIcon} \`${fd.filename}\` (+${fd.additions} -${fd.deletions})`;
+      const diffContent = renderFileDiff(fd);
+      const chunks = chunkText(diffContent, 900); // leave room for ```diff\n``` wrapper
+      chunks.slice(0, 2).forEach((chunk, i) => {
+        diffFields.push({
+          name: i === 0 ? header : `${header} (cont.)`,
+          value: `\`\`\`diff\n${chunk}\n\`\`\``,
+        });
+        fieldCount++;
+      });
+    }
+  } else {
+    // Fallback: plain filename list when no structured diff data is available.
+    const fileListLines: string[] = [
+      ...[...added].map(f => `+ ${f}`),
+      ...[...removed].map(f => `- ${f}`),
+      ...[...modified].map(f => `  ${f}`),
+    ].sort((a, b) => a.slice(2).localeCompare(b.slice(2)));
+
+    const fileListText = fileListLines.length ? fileListLines.join("\n") : "No file changes recorded";
+    diffFields.push({ name: "Changes", value: `\`\`\`diff\n${clip(fileListText, 1000)}\n\`\`\`` });
+  }
 
   // Detect package changes.
   const packageFiles = [...added, ...removed, ...modified].filter(f =>
@@ -138,11 +173,7 @@ function handlePush(body: Record<string, unknown>): {
     { name: "Branch", value: `[\`${branch}\`](${repoUrl}/tree/${encodeURIComponent(branch)})`, inline: true },
     { name: "Commits", value: String(commits.length), inline: true },
     { name: "Compare", value: compareUrl ? `[View diff](${compareUrl})` : "—", inline: true },
-    // Up to 3 chunks of diff (≈3000 chars). Each becomes its own "Changes" field.
-    ...diffChunks.slice(0, 3).map((chunk, i) => ({
-      name: i === 0 ? "Changes" : "Changes (cont.)",
-      value: `\`\`\`diff\n${chunk}\n\`\`\``,
-    })),
+    ...diffFields,
     { name: "Commit log", value: commitLines + extra },
   ];
 

@@ -65,28 +65,30 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/${REPO}/compare/${BEFORE_SHA}...${AFTER_SHA}")
 
-            # Build a unified diff with file headers + actual +/- lines, capped at 3800 chars.
-            # Each file gets a "--- a/filename" header followed by its patch hunks.
-            PATCH=$(echo "$COMPARE" | jq -r '
-              .files // [] |
-              map(
-                "--- a/\(.filename)\n+++ b/\(.filename)\n" +
-                (if .patch then .patch else "(binary or no diff)" end)
-              ) |
-              join("\n")
-            ' | head -c 3800)
+            # Build a structured per-file diff array: each entry has the filename,
+            # its status, and the added/removed lines extracted from the patch hunk.
+            FILE_DIFFS=$(echo "$COMPARE" | jq -c '
+              .files // [] | map({
+                filename,
+                status,
+                additions,
+                deletions,
+                added_lines:   (if .patch then (.patch | split("\n") | map(select(startswith("+"))) | map(ltrimstr("+"))) else [] end),
+                removed_lines: (if .patch then (.patch | split("\n") | map(select(startswith("-"))) | map(ltrimstr("-"))) else [] end)
+              })
+            ')
 
-            # Also extract file lists from the compare API (more reliable than commits[]).
+            # File lists for the existing added/removed/modified sets.
             ADDED=$(echo "$COMPARE" | jq -c '[.files // [] | .[] | select(.status == "added") | .filename]')
             REMOVED=$(echo "$COMPARE" | jq -c '[.files // [] | .[] | select(.status == "removed") | .filename]')
             MODIFIED=$(echo "$COMPARE" | jq -c '[.files // [] | .[] | select(.status | IN("modified","renamed","changed","copied")) | .filename]')
 
             jq --arg e "$EVENT_NAME" \
-               --arg patch "$PATCH" \
+               --argjson file_diffs "$FILE_DIFFS" \
                --argjson added "$ADDED" \
                --argjson removed "$REMOVED" \
                --argjson modified "$MODIFIED" \
-               '. + {event: $e, patch: $patch, compare_added: $added, compare_removed: $removed, compare_modified: $modified}' \
+               '. + {event: $e, file_diffs: $file_diffs, compare_added: $added, compare_removed: $removed, compare_modified: $modified}' \
                /tmp/payload.json > /tmp/final_payload.json
           else
             jq --arg e "$EVENT_NAME" '. + {event: $e}' /tmp/payload.json > /tmp/final_payload.json
