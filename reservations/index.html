@@ -282,7 +282,7 @@
         <h1 class="event-title" id="bookingTitle">Lang Nuong Vietnam BBQ &amp; Exclusive Reservation</h1>
       </div>
       <div class="description">
-        <div><strong>Call <span id="oversizePhone">9632 6039</span> for bookings with more than 80 people.</strong></div>
+        <div><strong>Call <span id="oversizePhone">9632 6039</span> for bookings with more than 20 people.</strong></div>
         <div id="branchDescription">This form is to reserve tables at the Lang Nuong Vietnam BBQ &amp; Exclusive location. You can cancel or reschedule after booking.</div>
       </div>
       <div class="location-section">
@@ -373,7 +373,7 @@
               <input type="tel" class="form-input phone-number" id="phoneInput" required>
             </div>
           </div>
-          <div class="form-row"><label class="form-label">Number of Guests <span class="required">*</span></label><input type="number" class="form-input" id="guestsInput" min="1" max="80" required></div>
+          <div class="form-row"><label class="form-label">Number of Guests <span class="required">*</span></label><input type="number" class="form-input" id="guestsInput" min="1" max="20" required></div>
           <div class="form-row"><label class="form-label">Additional notes</label><textarea class="textarea-input" id="notesInput"></textarea></div>
           <div class="checkbox-container"><input type="checkbox" class="checkbox-input" id="check1" required><label class="checkbox-label" for="check1">I have read and accept the house rules & policies <span class="required">*</span></label></div>
           <div class="checkbox-container"><input type="checkbox" class="checkbox-input" id="check2" required><label class="checkbox-label" for="check2">I understand that <span id="holdRestaurant">Lang Nuong Vietnam BBQ &amp; Exclusive</span> will hold your table for up to 15 mins past your reservation time. <span class="required">*</span></label></div>
@@ -1090,7 +1090,7 @@
       if (!email || !emailRegex.test(email)) { alert('Please enter a valid email address'); return; }
       if (!phone || !phoneRegex.test(phone)) { alert('Please enter a valid phone number'); return; }
       if (isNaN(guests) || guests < 1) { alert('Please enter number of guests'); return; }
-      if (guests > 80) { alert('Number of guests cannot be more than 80'); return; }
+      if (guests > 20) { alert('Number of guests cannot be more than 20'); return; }
       if (!check1 || !check2) { alert('Please accept all terms and conditions'); return; }
 
       if (verified) { await completeBooking(); return; }
