@@ -11,7 +11,8 @@ create or replace function public.reservation_create_for_branch(
   p_reserved_date date,
   p_reserved_time text,
   p_duration text default '2h',
-  p_notes text default null
+  p_notes text default null,
+  p_marketing_opt_in boolean default false
 )
 returns void
 language plpgsql
@@ -20,11 +21,11 @@ set search_path = ''
 as $$
 begin
   if p_branch is null
-     or p_branch not in ('exclusive1', 'langnuong1980s', 'bodevegetarian') then
+     or p_branch not in ('exclusive1', 'langnuongvietnam', 'langnuongexclusive', 'langnuong1980s', 'bodevegetarian') then
     raise exception 'Unsupported reservation branch';
   end if;
-  if p_guests is null or p_guests < 1 or p_guests > 20 then
-    raise exception 'Guest count must be between 1 and 20';
+  if p_guests is null or p_guests < 1 or p_guests > 80 then
+    raise exception 'Guest count must be between 1 and 80';
   end if;
   if p_reserved_time is null or p_reserved_time !~ '^([01][0-9]|2[0-3]):(00|30)$' then
     raise exception 'Reservation time must be on a 30-minute interval';
@@ -38,11 +39,13 @@ begin
     v_slot int;
   begin
     v_slot := (split_part(p_reserved_time, ':', 1)::int * 60) + split_part(p_reserved_time, ':', 2)::int;
-    if p_branch = 'exclusive1' then v_open := 15 * 60; v_close := 6 * 60;
-    else v_open := 10 * 60; v_close := 22 * 60;
+    if p_branch in ('exclusive1', 'langnuongvietnam', 'langnuongexclusive') then
+      v_open := 12 * 60; v_close := 8 * 60;
+    else
+      v_open := 10 * 60; v_close := 22 * 60;
     end if;
     -- The last bookable slot is more than an hour before closing. Wrap the
-    -- cutoff for venues that close after midnight (15:00-06:00).
+    -- cutoff for venues that close after midnight (12:00-08:00).
     v_last := (v_close - 60 + 1440) % 1440;
     if v_close <= v_open then
       if not (v_slot >= v_open or v_slot < v_last) then
@@ -70,6 +73,7 @@ begin
     reserved_time,
     duration,
     notes,
+    marketing_opt_in,
     manage_token,
     status,
     created_at,
@@ -86,6 +90,7 @@ begin
     p_reserved_time,
     p_duration,
     p_notes,
+    coalesce(p_marketing_opt_in, false),
     null,
     'confirmed',
     now(),
@@ -95,5 +100,5 @@ end;
 $$;
 
 grant execute on function public.reservation_create_for_branch(
-  text, text, text, text, text, integer, date, text, text, text
+  text, text, text, text, text, integer, date, text, text, text, boolean
 ) to anon, authenticated;
