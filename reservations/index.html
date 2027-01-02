@@ -600,7 +600,33 @@
       renderTimes();
     }
 
-    function renderTimes() {
+    // Per-slot capacity: max 80 guests total. Slots with ≤20 remaining show 🔥 Popular.
+    const SLOT_CAPACITY = 80;
+    const POPULAR_THRESHOLD = 20; // remaining seats at or below this → show popular label
+    let slotBookedCache = {}; // key: "YYYY-MM-DD|HH:MM" → booked guest count
+
+    async function fetchSlotCapacity(dateStr) {
+      const client = getSupabase();
+      if (!client) return {};
+      try {
+        const { data, error } = await client
+          .from('reservations')
+          .select('reserved_time, guests')
+          .eq('branch', branch.id)
+          .eq('reserved_date', dateStr)
+          .neq('status', 'cancelled');
+        if (error || !data) return {};
+        const totals = {};
+        data.forEach(row => {
+          totals[row.reserved_time] = (totals[row.reserved_time] || 0) + (row.guests || 0);
+        });
+        return totals;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    async function renderTimes() {
       const grid = document.getElementById('timeGrid');
       const hint = document.getElementById('availabilityText');
       grid.innerHTML = '';
@@ -626,21 +652,78 @@
         return;
       }
 
+      // Show slots immediately with a loading state, then refresh once capacity loads.
+      const dateStr = isoDate(selectedDateObj);
+      const cacheKey = branch.id + '|' + dateStr;
+      if (!slotBookedCache[cacheKey]) {
+        // Render without capacity data first (no slots hidden yet), then re-render once loaded.
+        renderSlotButtons(slots, {});
+        if (hint) hint.textContent = 'Loading availability…';
+        const totals = await fetchSlotCapacity(dateStr);
+        slotBookedCache[cacheKey] = totals;
+        // Only re-render if the user hasn't navigated away.
+        if (selectedDateObj && isoDate(selectedDateObj) === dateStr) {
+          renderSlotButtons(slots, totals);
+          updateHint(hint, slots, totals);
+        }
+      } else {
+        renderSlotButtons(slots, slotBookedCache[cacheKey]);
+        updateHint(hint, slots, slotBookedCache[cacheKey]);
+      }
+    }
+
+    function renderSlotButtons(slots, booked) {
+      const grid = document.getElementById('timeGrid');
+      grid.innerHTML = '';
+      let visibleCount = 0;
       slots.forEach(t => {
+        const bookedCount = booked[t] || 0;
+        const remaining = SLOT_CAPACITY - bookedCount;
+        if (remaining <= 0) return; // slot full — hide it entirely
+        visibleCount++;
+        const wrapper = document.createElement('div');
+        wrapper.style.display = 'flex';
+        wrapper.style.flexDirection = 'column';
+        wrapper.style.alignItems = 'center';
+        wrapper.style.gap = '2px';
+
         const btn = document.createElement('button');
         btn.className = 'time-slot-btn';
         btn.textContent = formatTime(t);
         btn.type = 'button';
+        btn.style.width = '100%';
         btn.onclick = () => {
           if (!isBookable(t)) { alert('This slot is no longer available.'); renderTimes(); return; }
           if (branch.id === 'exclusive1') { openChoiceModal(t); }
           else { openBookingForm(t); }
         };
-        grid.appendChild(btn);
+        wrapper.appendChild(btn);
+
+        if (remaining <= POPULAR_THRESHOLD) {
+          const label = document.createElement('div');
+          label.textContent = '🔥 Popular';
+          label.style.cssText = 'font-size:11px;color:#b45309;font-weight:600;letter-spacing:0.02em;';
+          wrapper.appendChild(label);
+        }
+
+        grid.appendChild(wrapper);
       });
 
-      if (hint) {
-        hint.textContent = slots.length + (slots.length === 1 ? ' timeslot' : ' timeslots') +
+      if (visibleCount === 0) {
+        const note = document.createElement('div');
+        note.className = 'availability-text';
+        note.textContent = 'No times left on this date — please pick another date.';
+        grid.appendChild(note);
+      }
+    }
+
+    function updateHint(hint, slots, booked) {
+      if (!hint) return;
+      const available = slots.filter(t => (booked[t] || 0) < SLOT_CAPACITY);
+      if (available.length === 0) {
+        hint.textContent = 'Fully booked for online booking';
+      } else {
+        hint.textContent = available.length + (available.length === 1 ? ' timeslot' : ' timeslots') +
           ' · bookings close ' + MIN_LEAD_HOURS + ' hours before each slot' +
           ' · no bookings in the last hour before closing';
       }
@@ -971,6 +1054,11 @@
         return;
       }
 
+      // Invalidate the capacity cache for this date so the timeslot grid refreshes
+      // correctly if the user books again or returns to the calendar.
+      const bookedCacheKey = branch.id + '|' + payload.reserved_date;
+      delete slotBookedCache[bookedCacheKey];
+
       lastBooking = payload;
       const email = document.getElementById('emailInput').value.trim();
       const guests = document.getElementById('guestsInput').value.trim();
@@ -1126,10 +1214,10 @@
     }
 
     const SLOT_REFRESH_INTERVAL_MS = 30 * 60 * 1000;
-    setInterval(renderTimes, SLOT_REFRESH_INTERVAL_MS);
-    window.addEventListener('focus', renderTimes);
+    setInterval(() => { slotBookedCache = {}; renderTimes(); }, SLOT_REFRESH_INTERVAL_MS);
+    window.addEventListener('focus', () => { slotBookedCache = {}; renderTimes(); });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) renderTimes();
+      if (!document.hidden) { slotBookedCache = {}; renderTimes(); }
     });
   </script>
   <script src="../analytics.js" defer></script>

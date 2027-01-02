@@ -31,7 +31,25 @@ begin
     raise exception 'Reservation time must be on a 30-minute interval';
   end if;
 
+  -- Check that this timeslot has not already reached 80 guests total.
+  declare
+    v_booked integer;
+  begin
+    select coalesce(sum(guests), 0)
+      into v_booked
+      from public.reservations
+     where branch = p_branch
+       and reserved_date = p_reserved_date
+       and reserved_time = p_reserved_time
+       and status != 'cancelled';
+    if v_booked + p_guests > 80 then
+      raise exception 'This timeslot is fully booked. Please choose another time.';
+    end if;
+  end;
+
   -- Enforce each branch's opening hours (Asia/Singapore local time).
+  -- Branches open 12:00–08:00 (overnight): exclusive1, langnuongvietnam, langnuongexclusive
+  -- Branches open 10:00–22:00: langnuong1980s, bodevegetarian
   declare
     v_open int;
     v_close int;
