@@ -1,4 +1,26 @@
 window.RESERVATION_BRANCHES = Object.freeze({
+  langnuongvietnam: {
+    id: 'langnuongvietnam',
+    name: 'Lang Nuong Vietnam',
+    calendarName: 'Lang Nuong Vietnam',
+    bookingTitle: 'Lang Nuong Vietnam Reservation',
+    bookingDescription: "This form is to reserve tables at Lang Nuong Vietnam (#01-01). Singapore's 1st Authentic Vietnamese BBQ & Hotpot Restaurant. You can cancel or reschedule after booking.",
+    address: '271 Jalan Besar Road, #01-01, Singapore 208941',
+    phone: '9632 6039',
+    openTime: '12:00',
+    closeTime: '08:00'
+  },
+  langnuongexclusive: {
+    id: 'langnuongexclusive',
+    name: 'Lang Nuong Exclusive',
+    calendarName: 'Lang Nuong Exclusive',
+    bookingTitle: 'Lang Nuong Exclusive Reservation',
+    bookingDescription: 'This form is to reserve tables at Lang Nuong Exclusive (#02-01). Elevated Vietnamese dining in a Zen-inspired setting. You can cancel or reschedule after booking.',
+    address: '271 Jalan Besar Road, #02-01, Singapore 208941',
+    phone: '9632 6039',
+    openTime: '12:00',
+    closeTime: '08:00'
+  },
   exclusive1: {
     id: 'exclusive1',
     name: 'Lang Nuong Vietnam BBQ & Exclusive',
@@ -7,8 +29,8 @@ window.RESERVATION_BRANCHES = Object.freeze({
     bookingDescription: 'Call 9632 6039 to reserve tables for Level 2 tables. This form is to reserve tables at the Lang Nuong Vietnam BBQ & Exclusive location. You can cancel or reschedule after booking.',
     address: '271 Jalan Besar Road, Singapore 208941',
     phone: '9632 6039',
-    openTime: '15:00',
-    closeTime: '06:00'
+    openTime: '12:00',
+    closeTime: '08:00'
   },
   langnuong1980s: {
     id: 'langnuong1980s',
@@ -23,10 +45,10 @@ window.RESERVATION_BRANCHES = Object.freeze({
   },
   bodevegetarian: {
     id: 'bodevegetarian',
-    name: 'Bo De Vegetarian',
-    calendarName: 'Bo De Vegetarian',
-    bookingTitle: 'Bo De Vegetarian Reservation',
-    bookingDescription: 'This form is to reserve tables at Bo De Vegetarian. You can cancel or reschedule after booking.',
+    name: 'Bodhi (Bồ Đề) Vegetarian',
+    calendarName: 'Bodhi Vegetarian',
+    bookingTitle: 'Bodhi (Bồ Đề) Vegetarian Reservation',
+    bookingDescription: 'This form is to reserve tables at Bodhi (Bồ Đề) Vegetarian. You can cancel or reschedule after booking.',
     address: '16 Hamilton Rd, #01-05, Singapore 209186',
     phone: '9179 9368',
     openTime: '10:00',

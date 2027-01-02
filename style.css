@@ -1389,6 +1389,46 @@ button:focus-visible .link-arrow {
   font-size: 1rem;
 }
 
+/* ===== REVIEWS ACCORDION on homepage ===== */
+.reviews-accordion {
+  border: none;
+}
+
+.reviews-accordion-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.reviews-accordion-toggle::-webkit-details-marker { display: none; }
+
+.reviews-accordion-icon {
+  display: inline-block;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px solid var(--brown);
+  border-radius: 50%;
+  position: relative;
+  flex-shrink: 0;
+}
+.reviews-accordion-icon::before,
+.reviews-accordion-icon::after {
+  content: '';
+  position: absolute;
+  background: var(--brown);
+  border-radius: 2px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.reviews-accordion-icon::before { width: 2px; height: 10px; }
+.reviews-accordion-icon::after  { width: 10px; height: 2px; }
+
+details[open] .reviews-accordion-icon::before { display: none; }
+
 .media-links {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
